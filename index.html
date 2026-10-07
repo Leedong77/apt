@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>아파트 실거래가 조회</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 40px auto; }
+    .search { margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #f5f5f5; }
+    .price { text-align: right; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>아파트 실거래가 조회</h1>
+
+  <!-- 검색 조건 -->
+  <div class="search">
+    <select>
+      <option>서울 종로구</option>
+    </select>
+    <input type="month" value="2024-09">
+    <input type="text" id="keyword" placeholder="단지명 검색">
+    <button id="search-btn">조회</button>
+  </div>
+
+  <!-- 거래 목록: 내용은 아래 JavaScript가 채웁니다 -->
+  <table>
+    <thead>
+      <tr>
+        <th>계약일</th>
+        <th>단지명</th>
+        <th>법정동</th>
+        <th>전용면적(㎡)</th>
+        <th>층</th>
+        <th class="price">거래금액</th>
+      </tr>
+    </thead>
+    <tbody id="trade-list"></tbody>
+  </table>
+
+  <script>
+    // 거래 데이터. 지금은 가짜이고, 나중에는 서버에서 받아옵니다
+    const trades = [
+      { dealDate: "2024-09-12", aptName: "경희궁자이", umdName: "홍파동", excluArea: 84.83, floor: 7, dealAmount: 215000 },
+      { dealDate: "2024-09-05", aptName: "광화문풍림스페이스본", umdName: "사직동", excluArea: 94.51, floor: 10, dealAmount: 162000 },
+      { dealDate: "2024-09-02", aptName: "인왕산아이파크", umdName: "무악동", excluArea: 59.98, floor: 3, dealAmount: 90000 }
+    ];
+
+    // 215000(만원)을 "21억 5,000"으로 바꾸는 함수
+    function formatPrice(amount) {
+      const eok = Math.floor(amount / 10000);
+      const man = amount % 10000;
+      let text = "";
+      if (eok > 0) text += eok + "억 ";
+      if (man > 0) text += man.toLocaleString();
+      return text.trim();
+    }
+
+    // 넘겨받은 목록으로 표를 다시 그리는 함수
+    function renderTrades(list) {
+      const tbody = document.getElementById("trade-list");
+      tbody.innerHTML = "";  // 기존 줄을 먼저 비움
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6">검색 결과가 없습니다.</td></tr>`;
+        return;
+      }
+
+      list.forEach(function (t) {
+        tbody.innerHTML += `
+          <tr>
+            <td>${t.dealDate}</td>
+            <td>${t.aptName}</td>
+            <td>${t.umdName}</td>
+            <td>${t.excluArea}</td>
+            <td>${t.floor}</td>
+            <td class="price">${formatPrice(t.dealAmount)}</td>
+          </tr>`;
+      });
+    }
+
+    // 처음 화면을 열면 전체 목록 보여주기
+    renderTrades(trades);
+
+    // 조회 버튼을 누르면 단지명으로 걸러서 다시 그리기
+    document.getElementById("search-btn").addEventListener("click", function () {
+      const keyword = document.getElementById("keyword").value.trim();
+      const result = trades.filter(function (t) {
+        return t.aptName.includes(keyword);
+      });
+      renderTrades(result);
+    });
+  </script>
+</body>
+</html>
