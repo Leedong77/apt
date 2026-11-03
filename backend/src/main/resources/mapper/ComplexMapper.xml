@@ -128,73 +128,52 @@
 
     <!-- ===== 단지들의 최근 거래 ===== -->
 
-    <!-- 단지·평형별 최근 매매 한 건씩 -->
-    <!-- ROW_NUMBER: 단지와 평형이 같은 거래끼리 묶어서 최신순으로 1, 2, 3 번호를 매깁니다 -->
-    <!-- 그중 1번(가장 최근)만 남기면 "단지·평형별 최근 거래"가 됩니다 -->
-    <!-- 평형을 나누는 FLOOR(s.exclu_area)는 원래 값으로 계산하고, 보여줄 값만 TRUNCATE로 줄입니다 -->
+    <!-- 아래 셋은 지도·관심 단지 화면에 쓰는 "단지별 최근 거래"입니다 -->
+    <!-- 최근 거래가 어느 것인지는 수집할 때 미리 계산해서 apt_latest_sale, apt_latest_rent 표에 번호만 적어 둡니다 -->
+    <!-- 그래서 여기서는 거래 전체를 줄 세우지 않고, 적어 둔 번호로 거래 표에서 바로 꺼내기만 합니다 -->
+
+    <!-- 단지·평형별 최근 매매 한 건씩 (해제된 거래는 빼고 계산해 둔 것) -->
     <select id="findLatestSalesByGroup" resultType="com.apttrade.backend.trade.SaleRow">
         SELECT t.id, t.complex_id, c.apt_nm, CONCAT(g.sgg_nm, ' ', c.umd_nm), t.deal_date, t.deal_amount,
         TRUNCATE(t.exclu_area, 2), t.floor, t.dealing_type, t.canceled, t.new_high
-        FROM (
-        SELECT s.*,
-        ROW_NUMBER() OVER (
-        PARTITION BY s.complex_id, FLOOR(s.exclu_area)
-        ORDER BY s.deal_date DESC, s.id DESC
-        ) AS rn
-        FROM apt_sale s
-        WHERE s.canceled = 0
-        AND s.complex_id IN
+        FROM apt_latest_sale l
+        JOIN apt_sale t ON t.id = l.sale_id
+        JOIN apt_complex c ON c.id = l.complex_id
+        JOIN region g ON g.sgg_cd = c.sgg_cd
+        WHERE l.complex_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        ) t
-        JOIN apt_complex c ON c.id = t.complex_id
-        JOIN region g ON g.sgg_cd = c.sgg_cd
-        WHERE t.rn = 1
     </select>
 
-    <!-- 단지별 최근 전세 한 건씩 (월세가 0이면 전세) -->
+    <!-- 단지별 최근 전세 한 건씩 (J: 월세가 0인 거래) -->
     <select id="findLatestJeonse" resultType="com.apttrade.backend.trade.RentRow">
         SELECT t.id, t.complex_id, c.apt_nm, CONCAT(g.sgg_nm, ' ', c.umd_nm), t.deal_date, t.deposit,
         t.monthly_rent, TRUNCATE(t.exclu_area, 2), t.floor, t.contract_type
-        FROM (
-        SELECT r.*,
-        ROW_NUMBER() OVER (
-        PARTITION BY r.complex_id
-        ORDER BY r.deal_date DESC, r.id DESC
-        ) AS rn
-        FROM apt_rent r
-        WHERE r.monthly_rent = 0
-        AND r.complex_id IN
+        FROM apt_latest_rent l
+        JOIN apt_rent t ON t.id = l.rent_id
+        JOIN apt_complex c ON c.id = l.complex_id
+        JOIN region g ON g.sgg_cd = c.sgg_cd
+        WHERE l.rent_kind = 'J'
+        AND l.complex_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        ) t
-        JOIN apt_complex c ON c.id = t.complex_id
-        JOIN region g ON g.sgg_cd = c.sgg_cd
-        WHERE t.rn = 1
     </select>
 
-    <!-- 단지별 최근 월세 한 건씩 (월세가 0보다 크면 월세) -->
+    <!-- 단지별 최근 월세 한 건씩 (M: 월세가 0보다 큰 거래) -->
     <select id="findLatestMonthly" resultType="com.apttrade.backend.trade.RentRow">
         SELECT t.id, t.complex_id, c.apt_nm, CONCAT(g.sgg_nm, ' ', c.umd_nm), t.deal_date, t.deposit,
         t.monthly_rent, TRUNCATE(t.exclu_area, 2), t.floor, t.contract_type
-        FROM (
-        SELECT r.*,
-        ROW_NUMBER() OVER (
-        PARTITION BY r.complex_id
-        ORDER BY r.deal_date DESC, r.id DESC
-        ) AS rn
-        FROM apt_rent r
-        WHERE r.monthly_rent > 0
-        AND r.complex_id IN
+        FROM apt_latest_rent l
+        JOIN apt_rent t ON t.id = l.rent_id
+        JOIN apt_complex c ON c.id = l.complex_id
+        JOIN region g ON g.sgg_cd = c.sgg_cd
+        WHERE l.rent_kind = 'M'
+        AND l.complex_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        ) t
-        JOIN apt_complex c ON c.id = t.complex_id
-        JOIN region g ON g.sgg_cd = c.sgg_cd
-        WHERE t.rn = 1
     </select>
 
     <!-- ===== 지역 ===== -->

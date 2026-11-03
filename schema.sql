@@ -233,3 +233,28 @@ INSERT INTO region (sgg_cd, sido_nm, sgg_nm) VALUES
   ('41800', '경기', '연천군'),
   ('41820', '경기', '가평군'),
   ('41830', '경기', '양평군');
+-- ----------------------------------------------------------------
+-- 8. 단지별 최근 거래 표 (지도를 빨리 그리기 위한 요약)
+-- 지도에 단지 300곳이 보이면, 그 단지들의 거래 전체를 매번 줄 세워 최근 거래를 고르면 느립니다.
+-- 그래서 "단지·평형별 최근 매매", "단지별 최근 전세·월세"가 어느 거래인지 번호만 미리 적어 둡니다.
+-- 거래 내용은 거래 표에 그대로 있고, 여기에는 번호만 있어서 같은 정보를 두 번 들고 있지 않습니다.
+-- 수집기가 한 구를 받고 나면 그 구의 줄을 지우고 다시 계산합니다.
+-- 거래 번호에 외래 키를 걸지 않습니다: 수집기가 한 달 치 거래를 지우고 다시 넣을 때 막히지 않게 하려는 것입니다.
+-- ----------------------------------------------------------------
+CREATE TABLE apt_latest_sale (
+  complex_id  BIGINT   NOT NULL COMMENT '단지 번호 (apt_complex.id)',
+  area_group  INT      NOT NULL COMMENT '평형 묶음: 전용면적의 소수점 아래를 버린 값 (예: 84.97 → 84)',
+  sale_id     BIGINT   NOT NULL COMMENT '그 단지·평형의 가장 최근 매매 (apt_sale.id, 해제된 거래는 빼고)',
+  sgg_cd      CHAR(5)  NOT NULL COMMENT '시군구 코드. 한 구만 다시 계산할 때 씁니다',
+  PRIMARY KEY (complex_id, area_group),
+  KEY idx_latest_sale_sgg (sgg_cd)
+) COMMENT = '단지·평형별 최근 매매';
+
+CREATE TABLE apt_latest_rent (
+  complex_id  BIGINT   NOT NULL COMMENT '단지 번호 (apt_complex.id)',
+  rent_kind   CHAR(1)  NOT NULL COMMENT '종류: J(전세, 월세 0) 또는 M(월세)',
+  rent_id     BIGINT   NOT NULL COMMENT '그 단지의 가장 최근 전세 또는 월세 (apt_rent.id)',
+  sgg_cd      CHAR(5)  NOT NULL COMMENT '시군구 코드. 한 구만 다시 계산할 때 씁니다',
+  PRIMARY KEY (complex_id, rent_kind),
+  KEY idx_latest_rent_sgg (sgg_cd)
+) COMMENT = '단지별 최근 전세·월세';

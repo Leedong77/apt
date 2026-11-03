@@ -92,6 +92,22 @@ public class CollectService {
         collectMapper.markNewHigh(lawdCd);
     }
 
+    // 지역 표에 있는 모든 시군구 코드
+    public List<String> regionCodes() {
+        return collectMapper.findRegionCodes();
+    }
+
+    // 한 구의 "단지별 최근 거래" 표를 처음부터 다시 계산합니다 (지도가 이 표를 읽습니다)
+    // 거래가 새로 들어오거나 지우고 다시 넣으면 최근 거래도, 거래 번호도 바뀌기 때문에 받은 뒤에 꼭 다시 계산합니다
+    // 지우기와 넣기를 한 묶음으로 처리해서, 계산하는 동안에도 지도에는 예전 값이 그대로 보입니다
+    @Transactional
+    public void refreshLatest(String lawdCd) {
+        collectMapper.deleteLatestSales(lawdCd);
+        collectMapper.insertLatestSales(lawdCd);
+        collectMapper.deleteLatestRents(lawdCd);
+        collectMapper.insertLatestRents(lawdCd);
+    }
+
     // 한 구의 한 달 치 전월세 거래를 받아서 DB에 넣습니다. 순서는 매매와 같습니다
     @Transactional
     public CollectResult collectRents(String lawdCd, String dealYmd) {

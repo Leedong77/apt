@@ -183,15 +183,21 @@ public class CollectJobService {
         }
     }
 
-    // 한 구를 마무리합니다: 신고가를 다시 계산하고, 새로 생긴 단지들의 좌표를 채웁니다
+    // 한 구를 마무리합니다: 신고가와 단지별 최근 거래를 다시 계산하고, 새로 생긴 단지들의 좌표를 채웁니다
     // 여기서 오류가 나도 기록만 하고 다음 구로 넘어갑니다. 거래 수집은 이미 끝났기 때문입니다
     private void finishRegion(String lawdCd) {
-        message = lawdCd + " 신고가를 계산하고 좌표를 구하는 중입니다.";
+        message = lawdCd + " 신고가와 최근 거래를 계산하고 좌표를 구하는 중입니다.";
 
         try {
             collectService.refreshNewHigh(lawdCd);
         } catch (Exception e) {
             addFailure("신고가 계산 " + lawdCd + ": " + e.getMessage());
+        }
+
+        try {
+            collectService.refreshLatest(lawdCd);
+        } catch (Exception e) {
+            addFailure("최근 거래 계산 " + lawdCd + ": " + e.getMessage());
         }
 
         try {

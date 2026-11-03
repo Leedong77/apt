@@ -75,6 +75,53 @@
           AND s.deal_amount > t.prev_max
     </update>
 
+    <!-- 한 구의 단지·평형별 최근 매매 줄을 지웁니다 -->
+    <delete id="deleteLatestSales">
+        DELETE FROM apt_latest_sale
+        WHERE sgg_cd = #{sggCd}
+    </delete>
+
+    <!-- 한 구의 단지·평형별 최근 매매를 계산해서 넣습니다
+         단지·평형(전용면적의 정수 부분)마다 해제되지 않은 거래를 최신순으로 줄 세워 맨 앞 한 건의 번호만 적습니다 -->
+    <insert id="insertLatestSales">
+        INSERT INTO apt_latest_sale (complex_id, area_group, sale_id, sgg_cd)
+        SELECT complex_id, area_group, id, sgg_cd
+        FROM (
+            SELECT id, complex_id, sgg_cd, FLOOR(exclu_area) AS area_group,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY complex_id, FLOOR(exclu_area)
+                       ORDER BY deal_date DESC, id DESC
+                   ) AS rn
+            FROM apt_sale
+            WHERE canceled = 0
+              AND sgg_cd = #{sggCd}
+        ) t
+        WHERE t.rn = 1
+    </insert>
+
+    <!-- 한 구의 단지별 최근 전세·월세 줄을 지웁니다 -->
+    <delete id="deleteLatestRents">
+        DELETE FROM apt_latest_rent
+        WHERE sgg_cd = #{sggCd}
+    </delete>
+
+    <!-- 한 구의 단지별 최근 전세(J)·월세(M)를 계산해서 넣습니다. 월세가 0이면 전세입니다 -->
+    <insert id="insertLatestRents">
+        INSERT INTO apt_latest_rent (complex_id, rent_kind, rent_id, sgg_cd)
+        SELECT complex_id, rent_kind, id, sgg_cd
+        FROM (
+            SELECT id, complex_id, sgg_cd,
+                   IF(monthly_rent = 0, 'J', 'M') AS rent_kind,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY complex_id, monthly_rent = 0
+                       ORDER BY deal_date DESC, id DESC
+                   ) AS rn
+            FROM apt_rent
+            WHERE sgg_cd = #{sggCd}
+        ) t
+        WHERE t.rn = 1
+    </insert>
+
     <!-- 한 구의 한 달 치 전월세 거래 지우기 -->
     <delete id="deleteRents">
         DELETE FROM apt_rent

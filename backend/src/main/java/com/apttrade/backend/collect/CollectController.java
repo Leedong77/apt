@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -101,7 +102,7 @@ public class CollectController {
         return results;
     }
 
-    // 한 구의 한 달 치 매매 거래를 받아서 DB에 넣고, 그 구의 신고가를 다시 계산합니다
+    // 한 구의 한 달 치 매매 거래를 받아서 DB에 넣고, 그 구의 신고가와 최근 거래를 다시 계산합니다
     // 예: /api/collect/sales?lawdCd=11110&dealYmd=202409
     @GetMapping("/api/collect/sales")
     public CollectResult collectSales(@RequestParam("lawdCd") String lawdCd,
@@ -110,17 +111,34 @@ public class CollectController {
         checkYearMonth(dealYmd);
         CollectResult result = collectService.collectSales(lawdCd, dealYmd);
         collectService.refreshNewHigh(lawdCd);
+        collectService.refreshLatest(lawdCd);
         return result;
     }
 
-    // 한 구의 한 달 치 전월세 거래를 받아서 DB에 넣습니다
+    // 한 구의 한 달 치 전월세 거래를 받아서 DB에 넣고, 그 구의 최근 거래를 다시 계산합니다
     // 예: /api/collect/rents?lawdCd=11110&dealYmd=202409
     @GetMapping("/api/collect/rents")
     public CollectResult collectRents(@RequestParam("lawdCd") String lawdCd,
                                       @RequestParam("dealYmd") String dealYmd) {
         checkRegionCode(lawdCd);
         checkYearMonth(dealYmd);
-        return collectService.collectRents(lawdCd, dealYmd);
+        CollectResult result = collectService.collectRents(lawdCd, dealYmd);
+        collectService.refreshLatest(lawdCd);
+        return result;
+    }
+
+    // 모든 구의 단지별 최근 거래 표를 다시 계산합니다. 거래를 새로 받지 않고, 이미 있는 거래로 계산만 합니다
+    // 표를 처음 만들었을 때나, 표가 거래와 어긋났을 때 씁니다
+    // 예: /api/collect/latest/refresh
+    @GetMapping("/api/collect/latest/refresh")
+    public Map<String, Object> refreshLatestAll() {
+        List<String> codes = collectService.regionCodes();
+        long start = System.currentTimeMillis();
+        // 구마다 따로 부릅니다. 그래야 구 하나하나가 "지우고 넣기"를 한 묶음으로 처리합니다
+        for (String code : codes) {
+            collectService.refreshLatest(code);
+        }
+        return Map.of("regions", codes.size(), "seconds", (System.currentTimeMillis() - start) / 1000.0);
     }
 
     // 한 구의 여러 달 치를 한꺼번에 받아서 DB에 넣습니다 (답이 올 때까지 기다리는 방식)

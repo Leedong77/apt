@@ -49,6 +49,18 @@ public interface CollectMapper {
     // 한 구의 신고가를 계산해서 표시합니다
     void markNewHigh(@Param("sggCd") String sggCd);
 
+    // 한 구의 "단지·평형별 최근 매매" 줄을 전부 지웁니다 (다시 계산하기 전에 실행)
+    void deleteLatestSales(@Param("sggCd") String sggCd);
+
+    // 한 구의 단지·평형별 최근 매매를 계산해서 넣습니다
+    void insertLatestSales(@Param("sggCd") String sggCd);
+
+    // 한 구의 "단지별 최근 전세·월세" 줄을 전부 지웁니다 (다시 계산하기 전에 실행)
+    void deleteLatestRents(@Param("sggCd") String sggCd);
+
+    // 한 구의 단지별 최근 전세·월세를 계산해서 넣습니다
+    void insertLatestRents(@Param("sggCd") String sggCd);
+
     // 한 구의 한 달 치 전월세 거래를 전부 지웁니다 (다시 받기 전에 실행)
     void deleteRents(@Param("sggCd") String sggCd, @Param("dealYm") String dealYm);
 

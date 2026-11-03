@@ -69,8 +69,9 @@ public class CollectRangeService {
             pause();
         }
 
-        // 다 받은 뒤에 그 구의 신고가를 한 번 계산합니다
+        // 다 받은 뒤에 그 구의 신고가와 단지별 최근 거래를 한 번 계산합니다
         collectService.refreshNewHigh(lawdCd);
+        collectService.refreshLatest(lawdCd);
 
         return new RangeResult(lawdCd, from, to, months, saleSaved, rentSaved, failures);
     }

@@ -65,7 +65,7 @@ firebase deploy --only hosting
 
 기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `health`)마다 Controller → Service → Mapper(인터페이스) 구조. SQL은 `src/main/resources/mapper/*.xml`. DB 칸 이름은 camelCase로 자동 변환된다.
 
-- `collect`: 국토부 실거래 API(`MolitApiClient` + `MolitXmlParser`)에서 구·월 단위로 받아, 그 구·월 거래를 지우고 다시 넣는다. 넣은 뒤 신고가(`new_high`)를 다시 계산한다. 긴 작업은 `CollectJobService`가 스레드 하나로 돌리고 `/api/collect/job`으로 진행 상황을 본다.
+- `collect`: 국토부 실거래 API(`MolitApiClient` + `MolitXmlParser`)에서 구·월 단위로 받아, 그 구·월 거래를 지우고 다시 넣는다. 넣은 뒤 신고가(`new_high`)와 단지별 최근 거래 표(`apt_latest_sale`, `apt_latest_rent`)를 그 구 단위로 다시 계산한다. 지도·관심 단지의 "최근 거래"는 이 표에 적힌 거래 번호로 꺼내므로, 거래를 DB에 직접 넣거나 지웠다면 `/api/collect/latest/refresh`로 다시 계산해야 지도와 맞는다. 긴 작업은 `CollectJobService`가 스레드 하나로 돌리고 `/api/collect/job`으로 진행 상황을 본다.
 - `geocode`: 카카오로 단지 좌표(lat/lng)를 채운다.
 - `collect`와 `geocode` 컨트롤러는 `apttrade.admin.enabled=true`일 때만 만들어진다 (`@ConditionalOnProperty`).
 - DB 아이디·비밀번호·API 키는 `backend/application-secret.properties`(resources 밖)에서 읽는다. `spring.config.import=optional:file:./...`라서 서버를 `backend/` 폴더 기준으로 실행해야 읽힌다. 파일이 없어도 오류 없이 켜지므로, DB 연결이 안 되면 이 파일 위치부터 의심한다.
