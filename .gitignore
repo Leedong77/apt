@@ -4,5 +4,6 @@ frontend/public/demo/
 # Firebase가 배포할 때 만드는 임시 파일
 frontend/.firebase/
 
-# Claude Code 개인 설정
+# Claude Code 개인 설정과 개인 작업 메모
 .claude/settings.local.json
+CLAUDE.local.md

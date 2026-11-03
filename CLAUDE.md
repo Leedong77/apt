@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-아파트 실거래가 조회 서비스. 취업용 포트폴리오.
+**여기얼마집?** — 서울·경기 아파트 실거래가 조회 서비스. 취업용 포트폴리오.
 
 - 화면: React 19 + Vite (`frontend/`), 지도는 카카오맵 JavaScript SDK, 차트는 recharts
 - 서버: Spring Boot 4 (Java 21) + MyBatis + MySQL 8.4 (`backend/`)
@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev                 # 개발 서버(5173). /api 요청은 localhost:8080 서버로 넘어감
 npx vite --mode demo        # 서버 없이 public/demo 파일로 도는 시연 모드
 npm run lint
-npx vitest run              # 테스트 전체 (package.json에 test 스크립트는 아직 없음)
+npm test                    # 테스트 전체 (vitest run)
 npx vitest run src/utils/calc.test.js   # 테스트 하나만
 ```
 
@@ -77,18 +77,7 @@ firebase deploy --only hosting
 ## 작업 규칙
 
 - `application-secret.properties` 내용은 절대 출력하지 않는다.
-- 수집(데이터 받기) 실행은 먼저 사용자에게 물어본다.
+- 수집(데이터 받기, `/api/collect/*` 실행)은 국토부 API 호출량과 DB를 바꾸므로 먼저 물어본다.
 - 화면 안내 문구는 담백하게 쓴다 (예: "2020년부터 2026년까지의 거래").
-- README, 포트폴리오 PDF는 사용자가 "서류작업하자"라고 할 때만 손댄다.
-- 고친 뒤엔 화면에서 어디를 보면 되는지 알려준다.
-- 사용자는 초보다. 쉬운 말로 설명한다.
-- 코드 주석은 기존처럼 한국어로, 초보도 읽을 수 있게 쓴다.
-
-## 다음에 할 일 (순서대로)
-
-1. `frontend/package.json`에 `"test": "vitest run"` 추가
-2. 링크 미리보기 + 서비스 이름·로고
-3. 회원가입·로그인·찜을 서버로 (사용자가 먼저 직접 짜보고, 막히는 데만 묻는다. 대신 짜 주지 말 것)
-4. 전월세 전환 계산기
-5. Swagger 붙이기
-6. 12월 초 AWS 배포 (카카오 JavaScript SDK 도메인에 AWS 주소 추가. 서버에도 `application-secret.properties`를 jar 옆에 따로 둬야 함)
+- 코드 주석은 기존처럼 한국어로, 쉽게 읽히게 쓴다.
+- 배포 서버에도 `application-secret.properties`를 jar 옆에 따로 둬야 한다. 배포 도메인이 바뀌면 카카오 JavaScript SDK 허용 도메인에 추가하고, `frontend/index.html`의 `og:url`·`og:image` 전체 주소도 바꾼다.

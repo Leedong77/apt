@@ -7,8 +7,10 @@
   height: 56px;
   background: var(--ink);
 }
-.site-header .logo { color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.site-header .logo { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
 .site-header .logo:hover { text-decoration: none; }
+/* 로고 그림과 같은 주황색으로 "집?"을 강조합니다 */
+.site-header .logo-accent { color: #f39a2b; }
 .site-header nav { display: flex; gap: 4px; height: 100%; }
 .site-header nav a {
   display: flex;

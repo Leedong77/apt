@@ -9,7 +9,10 @@ function Header({ badge = "", badgeTitle = "" }) {
 
   return (
     <header className="site-header">
-      <Link to="/" className="logo">아파트 실거래가</Link>
+      <Link to="/" className="logo">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span>여기얼마<span className="logo-accent">집?</span></span>
+      </Link>
 
       {badge && <span className="sample-badge" title={badgeTitle}>{badge}</span>}
 

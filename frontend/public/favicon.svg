@@ -1,0 +1,10 @@
+<!-- 탭 아이콘과 메뉴 로고: 파란 말풍선 + 돋보기 속 아파트 + 물음표 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M10 4 H54 a8 8 0 0 1 8 8 V44 a8 8 0 0 1 -8 8 H50 L52 62 L40 52 H10 a8 8 0 0 1 -8 -8 V12 a8 8 0 0 1 8 -8 Z" fill="#3b8bd4" stroke="#163a6b" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="37" y1="35" x2="47" y2="45" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="27" cy="25" r="14" fill="#fde7c4" stroke="#fff" stroke-width="6"/>
+  <rect x="22" y="16" width="9" height="17" fill="#f59a2c"/>
+  <rect x="17" y="23" width="6" height="10" fill="#e07b1a"/>
+  <rect x="31" y="22" width="6" height="11" fill="#e07b1a"/>
+  <text x="48" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="900" fill="#fff" stroke="#163a6b" stroke-width="1.5" paint-order="stroke">?</text>
+</svg>
