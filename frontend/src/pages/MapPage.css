@@ -10,8 +10,12 @@
 .map-list-top { padding: 16px; background: var(--card); border-bottom: 1px solid var(--line); }
 .map-list-top .search-box { width: 100%; }
 .map-list-top .search-box input { height: 42px; border-radius: 8px; }
-.map-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
-.map-controls .tabs { margin-bottom: 0; }
+/* 매매가·전세가·월세 탭이 남는 폭을 모두 차지하고, ㎡/평 버튼은 오른쪽 끝에 붙입니다
+   그래서 이 줄의 양 끝이 위의 검색칸 양 끝과 똑같이 맞습니다 */
+.map-controls { display: flex; align-items: stretch; gap: 8px; margin-top: 12px; }
+.map-controls .tabs { flex: 1; display: flex; flex-wrap: nowrap; margin-bottom: 0; }
+.map-controls .tabs button { flex: 1; }
+.map-controls .unit-toggle { margin-left: 0; }
 
 /* 검색 결과 목록: 키보드로 고를 수 있게 한 줄 한 줄이 버튼입니다 */
 .map-list .search-results li { padding: 0; }
@@ -33,6 +37,9 @@
 /* 카드가 쌓이는 영역: 넘치면 이 안에서만 스크롤됩니다 */
 .map-list-body { flex: 1; padding: 12px 16px 16px; overflow-y: auto; }
 .map-count { margin: 4px 0 12px; color: var(--muted); font-size: 13px; }
+/* 지금 지도에 보이는 단지 수: 목록이 무엇을 보여주는지 알려주는 줄이라 진하게 둡니다 */
+.map-count.total { color: var(--ink); font-size: 15px; font-weight: 700; }
+.map-count.total small { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
 
 /* ----- 오른쪽: 지도 ----- */
 .map-area { position: relative; flex: 1; }
@@ -92,15 +99,16 @@
   cursor: pointer;
 }
 .card-name { display: block; color: var(--ink); font-size: 17px; font-weight: 700; }
-.card-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
-.card-label { display: block; margin-top: 14px; color: var(--muted); font-size: 12px; }
+/* 카드 안의 보조 글자: 노트북 화면에서도 흐려 보이지 않게 기본 보조색보다 한 단계 진하게 씁니다 */
+.card-sub { display: block; margin-top: 3px; color: #46505e; font-size: 14px; }
+.card-label { display: block; margin-top: 14px; color: #46505e; font-size: 13px; }
 .card-amount { display: block; margin-top: 2px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 
 /* 오른쪽 위의 찜 하트 */
 .card-heart { position: absolute; top: 12px; right: 12px; }
 
 /* 카드 아랫줄: 거래일과 상세 링크 */
-.card-foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 14px; color: var(--muted); font-size: 13px; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 14px; color: #46505e; font-size: 13px; }
 .card-foot a { font-weight: 600; }
 
 /* 선택된 카드에서 펼쳐지는 부분 */
@@ -156,9 +164,7 @@
 .pill { display: block; font-family: inherit; line-height: 1.4; }
 /* 단지명이 길면 카드 밖으로 삐져나오지 않게 말줄임표(...)로 줄입니다 */
 .card-name, .card-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* ----- 지역으로 이동: 검색칸 아래에 같은 폭으로 놓습니다 ----- */
-.region-select { display: block; width: 100%; margin-top: 8px; }
-/* ----- 검색 결과 앞의 작은 딱지: "역"과 "단지"를 구분합니다 ----- */
+/* ----- 검색 결과 앞의 작은 딱지: "지역", "역", "단지"를 구분합니다 ----- */
 .result-type {
   display: inline-block;
   margin-right: 6px;
@@ -170,7 +176,8 @@
   border: 1px solid currentColor;
   border-radius: 999px;
 }
-.result-type.station { color: #2f7f86; }
+.result-type.region { color: var(--primary); }
+.result-type.station { color: #3d4654; }
 .result-type.complex { color: var(--muted); }
 
 /* ----- 고른 역에 꽂는 표시 ----- */
@@ -180,7 +187,7 @@
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  background: #2f7f86;
+  background: #3d4654;  /* 역 표시: 가격 색(파랑)·강조 색(주황)과 섞이지 않는 짙은 회색 */
   border: 2px solid #fff;
   border-radius: 999px;
   box-shadow: 0 2px 6px rgba(11, 31, 58, 0.3);
@@ -192,7 +199,8 @@
 mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none; }
 /* ----- 매매가 표시의 진하기: 파랑 한 가지 색, 비쌀수록 진하게 ----- */
 .pill { position: relative; }
-.pill.tier1 { background: #E6F1FB; color: #0C447C; border-color: #85B7EB; }
+/* 가장 연한 색은 밝은 지도 바탕에 묻히지 않도록 테두리를 진하게 둡니다 */
+.pill.tier1 { background: #E6F1FB; color: #0C447C; border-color: #378ADD; }
 .pill.tier2 { background: #378ADD; color: #fff; border-color: #185FA5; }
 .pill.tier3 { background: #0C447C; color: #fff; border-color: #042C53; }
 
@@ -209,21 +217,68 @@ mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none
   border-radius: 50%;
 }
 
-/* 선택한 단지: 색과 상관없이 보이도록 노란 테두리와 살짝 크게 */
-.pill.selected { box-shadow: 0 0 0 3px #FAC775; transform: scale(1.08); }
+/* 선택한 단지: 색과 상관없이 보이도록 주황 테두리를 두르고 크게 */
+.pill.selected { box-shadow: 0 0 0 3px #f39a2b, 0 4px 12px rgba(11, 31, 58, 0.35); transform: scale(1.18); }
 
-/* ----- 범례: 지도 왼쪽 아래 ----- */
+/* 선택한 순간(ping) 주황 고리가 세 번 퍼져 나가서, 가격 표시가 빽빽해도 위치를 찾기 쉽게 합니다 */
+.pill.selected.ping::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid #f39a2b;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: pill-ping 1.1s ease-out 3;
+  opacity: 0;
+}
+@keyframes pill-ping {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+/* 움직임을 줄이도록 설정한 사용자에게는 퍼지는 효과를 끕니다 */
+@media (prefers-reduced-motion: reduce) {
+  .pill.selected.ping::before { animation: none; }
+}
+
+/* ----- 목록 접기/펴기 버튼: 지도 오른쪽 위 ----- */
+.list-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  padding: 7px 12px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.15);
+  cursor: pointer;
+}
+.list-toggle:hover { background: var(--bg); }
+/* 목록을 접었을 때: 왼쪽 목록을 숨겨 지도가 화면 전체를 씁니다 */
+.map-page.list-hidden .map-list { display: none; }
+/* 좁은 화면에서는 지도가 목록 위에 있어서 접을 필요가 없으므로 버튼을 숨깁니다 */
+@media (max-width: 860px) {
+  .list-toggle { display: none; }
+  .map-page.list-hidden .map-list { display: contents; }
+}
+
+/* ----- 범례: 지도 왼쪽 위. 지도를 열자마자 색의 뜻이 보이게 합니다 ----- */
 .map-legend {
   position: absolute;
   left: 12px;
-  bottom: 12px;
+  top: 12px;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.15);
   color: #1a2433;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid var(--line);
@@ -238,7 +293,7 @@ mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none
   vertical-align: -1px;
   border-radius: 50%;
 }
-.legend-dot.tier1 { background: #E6F1FB; border: 1px solid #85B7EB; }
+.legend-dot.tier1 { background: #E6F1FB; border: 1.5px solid #378ADD; }
 .legend-dot.tier2 { background: #378ADD; }
 .legend-dot.tier3 { background: #0C447C; }
 .legend-dot.new-high { background: #E24B4A; }

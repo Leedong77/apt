@@ -1,19 +1,26 @@
-/* ㎡ | 평 전환 버튼 */
+/* ㎡ | 평 전환 버튼: 숫자가 보이는 곳 바로 옆에 둡니다
+   매매가·전세가·월세 같은 탭과 한 가족처럼 보이되 한 단계 가볍게: 테두리는 연한 남색, 고른 칸은 옅은 남색으로 칠합니다 */
 .unit-toggle {
   display: inline-flex;
   margin-left: 8px;
   vertical-align: middle;
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 1px solid #9fb2cb;
+  border-radius: 8px;
   overflow: hidden;
 }
+/* 칸 폭을 고정합니다. 고른 칸은 글자가 굵어지면서 넓어지는데,
+   폭이 고정돼 있지 않으면 버튼 전체가 늘었다 줄었다 해서 옆의 탭까지 같이 움직입니다 */
 .unit-toggle button {
-  padding: 3px 10px;
+  width: 44px;
+  padding: 6px 0;
+  text-align: center;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-family: inherit;
+  font-size: 14px;
   border: none;
   cursor: pointer;
 }
-.unit-toggle button.active { background: var(--primary); color: #fff; font-weight: bold; }
+.unit-toggle button:hover { color: var(--primary); }
+.unit-toggle button.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }

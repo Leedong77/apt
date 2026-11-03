@@ -45,6 +45,32 @@ function pillText(summary, mode) {
   return null;
 }
 
+// 지도 표시끼리 겹치면 먼저 놓인 것만 남기고 뒤의 것은 숨깁니다
+// 단지가 빽빽한 곳에서 숫자가 서로 가려 읽을 수 없게 되는 것을 막습니다. 지도를 확대하면 간격이 벌어져 다시 보입니다
+// pills: 단지 번호별 { pill, overlay }, keepId: 무조건 보여줄 단지(선택한 단지)
+function hideOverlaps(pills, keepId) {
+  const ids = Object.keys(pills);
+  // 선택한 단지를 맨 앞에 둬서 가장 먼저 자리를 차지하게 합니다
+  ids.sort((a, b) => (b === String(keepId)) - (a === String(keepId)));
+
+  const placed = [];  // 이미 자리를 차지한 표시들의 화면 위치
+  const GAP = 2;      // 이 정도 떨어져 있어야 겹치지 않은 것으로 봅니다 (px)
+
+  ids.forEach((id) => {
+    const { pill, overlay } = pills[id];
+    overlay.setVisible(true);
+    const r = pill.getBoundingClientRect();
+    const overlapped = placed.some((p) =>
+      r.left < p.right + GAP && r.right > p.left - GAP && r.top < p.bottom + GAP && r.bottom > p.top - GAP
+    );
+    if (overlapped) {
+      overlay.setVisible(false);
+    } else {
+      placed.push(r);
+    }
+  });
+}
+
 // 지도 표시에 붙일 모양 이름을 정합니다
 // 매매가를 볼 때만: 평당가에 따라 진하기(tier1~3), 최근 거래가 신고가면 빨간 점(new-high)
 // 전세가·월세를 볼 때는 기본 모양 그대로입니다
@@ -90,18 +116,22 @@ function readStart(params) {
   };
 }
 
-// 지역 목록을 시도별로 묶습니다: [{ sido: "서울", items: [...] }, { sido: "경기", items: [...] }]
-function groupBySido(regions) {
-  const groups = [];
-  regions.forEach((region) => {
-    let group = groups.find((g) => g.sido === region.sidoName);
-    if (!group) {
-      group = { sido: region.sidoName, items: [] };
-      groups.push(group);
-    }
-    group.items.push(region);
-  });
-  return groups;
+// 검색 결과 앞에 붙는 작은 딱지의 글자
+const RESULT_TYPE_LABEL = { region: "지역", station: "역", complex: "단지" };
+
+// 검색 결과에 보여줄 지역의 최대 수
+const MAX_REGION_RESULTS = 5;
+
+// 지역 목록에서 검색어에 맞는 지역을 찾습니다 (예: "강남" → 서울 강남구, "수원" → 수원시 4개 구)
+// 지역은 72곳뿐이라 서버에 묻지 않고 받아 둔 목록에서 바로 찾습니다
+// 띄어쓴 조각이 모두 "시도 + 지역 이름" 안에 들어 있어야 맞는 것으로 봅니다
+function matchRegions(regions, tokens) {
+  if (tokens.length === 0) {
+    return [];
+  }
+  return regions
+    .filter((r) => tokens.every((t) => `${r.sidoName} ${r.sggName}`.includes(t)))
+    .slice(0, MAX_REGION_RESULTS);
 }
 
 // 글자 안에서 검색어와 같은 부분에 색을 칠해 보여줍니다
@@ -133,6 +163,7 @@ function MapPage() {
   const mapRef = useRef(null);          // 만들어진 지도를 기억해 둡니다
   const pillRefs = useRef({});          // 단지 번호별 지도 표시를 기억해 둡니다
   const cardRefs = useRef({});          // 단지 번호별 카드 위치를 기억해 둡니다
+  const listBodyRef = useRef(null);     // 카드가 쌓이는 목록 칸 (이 칸만 스크롤합니다)
   const stationPinRef = useRef(null);   // 고른 역에 꽂아 둔 표시. 다른 역을 고르면 바꿉니다
   // 방금 고른 단지의 카드로 스크롤해야 하는지. 단지를 지정해서 들어왔으면 처음부터 그 카드로 갑니다
   const scrollPendingRef = useRef(start.complexId !== null);
@@ -145,6 +176,11 @@ function MapPage() {
   const [zoomedOut, setZoomedOut] = useState(false);   // 너무 축소된 상태인지
   const [mapFailed, setMapFailed] = useState(false);   // 지도를 불러오지 못했는지
   const [mapReady, setMapReady] = useState(false);     // 지도가 만들어졌는지
+  const [listHidden, setListHidden] = useState(false); // 왼쪽 목록을 접었는지 (접으면 지도가 넓어집니다)
+
+  // 선택한 순간을 기억해 둡니다. 이때부터 잠깐 동안만 지도 표시에 퍼지는 고리를 보여줍니다
+  // 지도를 옮길 때마다 표시를 새로 만들기 때문에, 이렇게 안 하면 옮길 때마다 고리가 다시 번쩍입니다
+  const pingRef = useRef({ id: null, until: 0 });
 
   // 지금 지도에 보이는 범위
   // undefined: 아직 모름, null: 범위 제한 없음(지도를 못 불러온 경우), 그 외: 남서쪽·북동쪽 좌표
@@ -179,7 +215,7 @@ function MapPage() {
     [searchWord]
   );
 
-  // 창구에 지역 목록을 요청합니다 ("지역으로 이동"에 씁니다). 화면이 열릴 때 한 번만 받습니다
+  // 창구에 지역 목록을 요청합니다 (검색 결과의 "지역"에 씁니다). 화면이 열릴 때 한 번만 받습니다
   const { data: regions } = useAsync(fetchRegions, []);
 
   // 화면이 처음 그려진 뒤에 한 번 실행됩니다: 지도 만들기
@@ -311,13 +347,28 @@ function MapPage() {
     };
   }, [mapReady, summaries, zoomedOut, mode]);
 
+  // 단지를 새로 고르면, 지금부터 3.5초 동안 그 단지 표시에 퍼지는 고리를 보여주기로 합니다
+  // (지도가 그 단지로 옮겨가고 표시가 새로 그려질 때까지의 시간을 넉넉히 잡았습니다)
+  useEffect(() => {
+    pingRef.current = { id: selectedId, until: Date.now() + 3500 };
+  }, [selectedId]);
+
   // 선택된 단지를 지도 표시에 강조합니다
   useEffect(() => {
+    const pinging = pingRef.current.id === selectedId && Date.now() < pingRef.current.until;
     Object.keys(pillRefs.current).forEach((id) => {
       const isSelected = id === String(selectedId);
       pillRefs.current[id].pill.classList.toggle("selected", isSelected);
+      pillRefs.current[id].pill.classList.toggle("ping", isSelected && pinging);
       pillRefs.current[id].overlay.setZIndex(isSelected ? 10 : 1);  // 선택된 표시를 맨 위로
     });
+
+    // 겹친 표시를 정리합니다. 표시가 지도에 자리 잡은 다음 위치를 재야 해서 한 박자 뒤에 합니다
+    const pills = pillRefs.current;
+    const frame = requestAnimationFrame(() => hideOverlaps(pills, selectedId));
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [selectedId, mapReady, summaries, zoomedOut, mode]);
 
   // 방금 고른 단지의 카드가 목록에 나타나면 그 카드로 스크롤합니다
@@ -327,11 +378,32 @@ function MapPage() {
       return;
     }
     const card = cardRefs.current[selectedId];
-    if (card) {
-      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const body = listBodyRef.current;
+    if (card && body) {
+      if (window.matchMedia("(max-width: 860px)").matches) {
+        // 좁은 화면: 목록이 지도 아래에 있어서, 화면이 크게 튀지 않도록 보일 만큼만 움직입니다
+        card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } else {
+        // 넓은 화면: 카드를 목록 맨 위로 올려서, 펼쳐진 내용까지 한눈에 보이게 합니다
+        // scrollIntoView를 쓰면 페이지 전체까지 같이 밀려 올라가므로, 목록 칸만 직접 스크롤합니다
+        const gap = card.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        body.scrollTo({ top: body.scrollTop + gap - 12, behavior: "smooth" });
+      }
       scrollPendingRef.current = false;
     }
   }, [selectedId, summaries]);
+
+  // 목록을 접거나 펴면 지도 크기가 바뀌므로, 지도에게 다시 맞추라고 알려줍니다
+  // 지도 한가운데는 그대로 두어서, 보던 곳이 옆으로 밀리지 않게 합니다
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) {
+      return;
+    }
+    const center = map.getCenter();
+    map.relayout();
+    map.setCenter(center);
+  }, [listHidden, mapReady]);
 
   // 브라우저 창 크기가 바뀌면 지도에게 다시 맞추라고 알려줍니다
   useEffect(() => {
@@ -377,10 +449,15 @@ function MapPage() {
   // 지금 글자에 대한 답을 아직 기다리는 중인 경우 (실패한 경우는 뺍니다)
   const searching = word !== "" && !bothFresh && !searchFailed;
 
-  // 검색 결과: 역을 먼저, 그 아래에 단지를 보여줍니다
-  // 둘 다 지금 글자에 대한 답이 왔을 때만 만듭니다. 한쪽만 먼저 보이면 목록이 들썩거립니다
+  // 검색 결과: 지역, 역, 단지 순서로 보여줍니다
+  // 역과 단지 둘 다 지금 글자에 대한 답이 왔을 때만 만듭니다. 한쪽만 먼저 보이면 목록이 들썩거립니다
   const results = [];
   if (word !== "" && bothFresh) {
+    if (!mapFailed) {
+      matchRegions(regions || [], tokens).forEach((r) => {
+        results.push({ type: "region", key: "r" + r.sggCd, name: r.sggName, sub: r.sidoName, data: r });
+      });
+    }
     stationResult.items.forEach((s) => {
       results.push({ type: "station", key: "s" + s.id, name: s.name, sub: s.address, data: s });
     });
@@ -437,19 +514,21 @@ function MapPage() {
     stationPinRef.current.setMap(mapRef.current);
   }
 
-  // 검색 결과 한 줄을 골랐을 때: 역이면 역으로, 단지면 단지로 갑니다
+  // 검색 결과 한 줄을 골랐을 때: 지역이면 지역으로, 역이면 역으로, 단지면 단지로 갑니다
   function pickResult(item) {
-    if (item.type === "station") {
+    if (item.type === "region") {
+      goToRegion(item.data);
+    } else if (item.type === "station") {
       goToStation(item.data);
     } else {
       goToComplex(item.data);
     }
   }
 
-  // "지역으로 이동"에서 지역을 골랐을 때: 지도를 그 지역 단지들의 한가운데로 옮깁니다
-  function goToRegion(e) {
-    const region = (regions || []).find((r) => r.sggCd === e.target.value);
-    if (!region || !mapRef.current) {
+  // 지역을 골랐을 때: 지도를 그 지역 단지들의 한가운데로 옮깁니다
+  function goToRegion(region) {
+    setKeyword("");  // 검색칸을 비워 결과 목록을 닫습니다
+    if (!mapRef.current) {
       return;
     }
     // 그 지역이 넓게 보이도록, 단지가 표시되는 가장 먼 수준으로 맞춥니다
@@ -494,19 +573,16 @@ function MapPage() {
   // 왼쪽 목록에 보여줄 단지: 받은 단지 중 지금 고른 종류의 거래가 있는 것만
   const visible = (summaries || []).filter((s) => pillText(s, mode) !== null);
 
-  // 지역 목록을 시도별로 묶은 것 (아직 못 받았으면 빈 목록)
-  const regionGroups = groupBySido(regions || []);
-
   return (
-    <div className="map-page">
+    <div className={listHidden ? "map-page list-hidden" : "map-page"}>
       {/* ----- 왼쪽: 검색과 단지 목록 ----- */}
       <section className="map-list">
         <div className="map-list-top">
           <div className="search-box">
             <input
               type="text"
-              placeholder="단지명, 역 이름, 동네로 검색"
-              aria-label="단지명, 역 이름, 동네로 검색"
+              placeholder="지역, 단지명, 역 이름, 동네로 검색"
+              aria-label="지역, 단지명, 역 이름, 동네로 검색"
               value={keyword}
               onChange={changeKeyword}
               onKeyDown={handleKeyDown}
@@ -538,7 +614,7 @@ function MapPage() {
                     >
                       <strong>
                         <span className={"result-type " + item.type}>
-                          {item.type === "station" ? "역" : "단지"}
+                          {RESULT_TYPE_LABEL[item.type]}
                         </span>
                         <Highlight text={item.name} tokens={tokens} />
                       </strong>
@@ -559,21 +635,6 @@ function MapPage() {
             )}
           </div>
 
-          {/* 지역으로 이동: 고르면 지도가 그 지역으로 옮겨갑니다 */}
-          {/* value를 항상 빈 값으로 둬서, 고른 뒤에도 "지역으로 이동"이라는 글자가 다시 보이게 합니다 */}
-          {!mapFailed && regionGroups.length > 0 && (
-            <select className="region-select" aria-label="지역으로 이동" value="" onChange={goToRegion}>
-              <option value="">지역으로 이동</option>
-              {regionGroups.map((group) => (
-                <optgroup key={group.sido} label={group.sido}>
-                  {group.items.map((region) => (
-                    <option key={region.sggCd} value={region.sggCd}>{region.sggName}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-
           <div className="map-controls">
             <div className="tabs">
               <button className={mode === "sale" ? "active" : ""} onClick={() => setMode("sale")}>
@@ -590,7 +651,7 @@ function MapPage() {
           </div>
         </div>
 
-        <div className="map-list-body">
+        <div className="map-list-body" ref={listBodyRef}>
           {/* 실패했을 때 */}
           {error && <LoadError message={error} onRetry={retry} />}
 
@@ -613,9 +674,9 @@ function MapPage() {
               )}
 
               {listFresh && visible.length > 0 && (
-                <p className="map-count">
+                <p className="map-count total">
                   지도에 보이는 단지 {visible.length}곳
-                  {mode === "monthly" && " · 지도 표시는 보증금 / 월세 순"}
+                  {mode === "monthly" && <small>지도 표시는 보증금 / 월세 순</small>}
                 </p>
               )}
 
@@ -649,6 +710,13 @@ function MapPage() {
         <div className="map-canvas" ref={mapBoxRef}></div>
 
         {zoomedOut && <div className="map-notice">지도를 확대하면 단지가 표시됩니다.</div>}
+
+        {/* 목록 접기/펴기: 접으면 지도가 화면 전체를 씁니다 */}
+        {!mapFailed && (
+          <button type="button" className="list-toggle" onClick={() => setListHidden(!listHidden)}>
+            {listHidden ? "목록 펴기" : "목록 접고 지도 넓게"}
+          </button>
+        )}
 
         {/* 범례: 매매가를 볼 때만 색의 뜻을 알려줍니다 */}
         {!mapFailed && !zoomedOut && mode === "sale" && (

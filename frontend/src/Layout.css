@@ -16,26 +16,28 @@
   display: flex;
   align-items: center;
   padding: 0 12px;
-  color: #aebace;
-  border-bottom: 3px solid transparent;
+  color: #8a9ab3;
 }
 .site-header nav a:hover { color: #fff; text-decoration: none; }
-/* 지금 보고 있는 화면의 메뉴 */
-.site-header nav a.active { color: #fff; font-weight: 600; border-bottom-color: #fff; }
+/* 지금 보고 있는 화면의 메뉴: 밑줄 없이, 흰 굵은 글씨로만 나머지(흐린 글씨)와 구분합니다 */
+.site-header nav a.active { color: #fff; font-weight: 700; }
 
 /* 메뉴 오른쪽 끝: 로그인 영역 */
 .site-header .auth { display: flex; align-items: center; gap: 14px; margin-left: auto; color: #fff; font-size: 14px; }
 .site-header .auth a { color: #aebace; }
 .site-header .auth a:hover { color: #fff; text-decoration: none; }
 .site-header .auth a.active { color: #fff; font-weight: 600; }
+/* 로그아웃: 로그인·회원가입처럼 글자 링크 모양으로 가볍게 둡니다 */
 .site-header .auth button {
-  padding: 5px 12px;
+  padding: 0;
   background: transparent;
-  color: #fff;
-  border: 1px solid #5d6f8a;
-  border-radius: 4px;
+  color: #aebace;
+  font-family: inherit;
+  font-size: 14px;
+  border: none;
   cursor: pointer;
 }
+.site-header .auth button:hover { color: #fff; }
 
 /* 아래쪽 안내 */
 .site-footer {
