@@ -1,0 +1,162 @@
+/* ----- 공통 틀 ----- */
+.container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+.narrow { max-width: 480px; }
+.note { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+/* 구역 제목: 카드형에서는 밑줄 없이 여백으로 구역을 나눕니다 */
+h2 { padding-bottom: 0; border-bottom: none; }
+
+/* ----- 탭과 선택 버튼: 하나로 이어진 버튼 묶음 ----- */
+/* 버튼이 많으면 화면을 옆으로 늘리지 않고 다음 줄로 넘깁니다 */
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-bottom: 14px;
+  background: var(--card);
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tabs button {
+  padding: 6px 16px;
+  background: transparent;
+  color: var(--primary);
+  border: none;
+  border-right: 1px solid var(--primary);
+  cursor: pointer;
+}
+.tabs button:last-child { border-right: none; }
+.tabs button.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+/* ----- 목록 화면의 검색 줄 ----- */
+.search { display: flex; gap: 8px; margin-bottom: 10px; }
+.search input { width: 240px; }
+.search-button { padding: 8px 16px; background: var(--primary); color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+
+/* ----- 표: 둥근 흰 카드 ----- */
+table {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+/* 줄 사이를 촘촘하게 해서 한 화면에 더 많은 거래가 보이게 합니다 */
+th, td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: #f8fafc; color: var(--muted); font-size: 13px; font-weight: 600; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+.price { text-align: right; color: var(--ink); font-weight: 700; }
+th.price { color: var(--muted); font-weight: 600; }
+.sub { text-align: right; color: var(--muted); }
+/* 해제된 거래 줄: 흐리게, 금액에는 취소선 */
+tr.canceled td { color: #9aa4b2; }
+tr.canceled .price { color: #9aa4b2; font-weight: 400; text-decoration: line-through; }
+/* 표 끝의 버튼 칸(예: 관심 단지의 하트): 좁게, 가운데 정렬 */
+.cell-action { width: 64px; text-align: center; }
+
+/* ----- 거래 표시 딱지: 색을 채우지 않고 테두리만 ----- */
+.badge {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 19px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+.badge-newHigh { color: var(--up); }
+.badge-low { color: #5b6675; }
+.badge-direct { color: #8a6116; }
+.badge-canceled { color: #9aa4b2; }
+.badge-renewal { color: #2f7f86; }
+
+/* ----- 거래 표시 안내 목록 ----- */
+.legend {
+  margin: 0;
+  padding: 8px 18px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+/* 한 줄을 "딱지 칸(56px)"과 "설명 칸(나머지)" 두 칸으로 나눠서, 설명 글의 시작 위치를 맞춥니다 */
+.legend li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: baseline; padding: 5px 0; color: var(--muted); }
+/* 딱지는 칸을 채우지 않고 자기 글자 크기만큼만 차지하게 합니다 */
+.legend .badge { justify-self: start; margin-right: 0; }
+
+/* ----- 걸러 보기 체크박스 줄 ----- */
+.options { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; font-size: 14px; }
+.options label { cursor: pointer; }
+
+/* ----- 그래프를 담는 카드 ----- */
+.chart-card { padding: 16px 14px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+
+/* ----- 페이지 버튼 ----- */
+.pagination { display: flex; gap: 4px; justify-content: center; margin-top: 16px; }
+.pagination button {
+  min-width: 36px;
+  padding: 6px 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pagination button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pagination button:disabled { color: #b6bec9; cursor: default; }
+
+/* ----- 중개보수 계산기 ----- */
+.form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 20px 0; }
+.form input { width: 130px; text-align: right; }
+.result { padding: 8px 22px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.row span:first-child { color: var(--muted); }
+.total { margin-top: 4px; padding-top: 14px; color: var(--ink); font-size: 20px; font-weight: 700; border-bottom: none; }
+.total span:first-child { color: var(--ink); }
+
+/* ----- 검색칸과 그 아래에 떠 있는 결과 목록 (지도 화면에서 사용) ----- */
+.search-box { position: relative; width: 300px; }
+.search-box input { width: 100%; }
+.search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(11, 31, 58, 0.15);
+}
+.search-results li { padding: 10px 12px; }
+.search-results li.empty { color: var(--muted); }
+
+/* ----- 새 답을 기다리는 동안의 예전 목록: 흐리게 하고 누를 수 없게 합니다 ----- */
+.stale { opacity: 0.4; pointer-events: none; }
+
+/* ===== 좁은 화면(760px 이하) ===== */
+@media (max-width: 760px) {
+  .container { margin: 16px auto; padding: 0 16px; }
+  h1 { font-size: 23px; }
+  h2 { margin-top: 28px; }
+
+  /* 검색 줄: 자리가 모자라면 다음 줄로 넘깁니다 */
+  .search { flex-wrap: wrap; }
+  .search input { flex: 1; width: auto; min-width: 0; }
+
+  /* 표: 줄이지 않고, 넘치는 부분은 옆으로 밀어서 봅니다 */
+  table { display: block; overflow-x: auto; white-space: nowrap; }
+
+  .pagination { flex-wrap: wrap; }
+}

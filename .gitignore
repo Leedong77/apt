@@ -1,0 +1,8 @@
+# 시연용 데이터: 서버에서 뽑아 만드는 파일이라 올리지 않습니다 (scripts/export-demo.mjs로 다시 만들 수 있음)
+frontend/public/demo/
+
+# Firebase가 배포할 때 만드는 임시 파일
+frontend/.firebase/
+
+# Claude Code 개인 설정
+.claude/settings.local.json

@@ -1,0 +1,111 @@
+/* ----- 시장 동향 화면 ----- */
+.market-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.market-head h1 { margin: 0; }
+.market-head select { min-width: 180px; }
+
+/* 한 줄 요약 */
+.market-summary { margin: 0 0 20px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.market-summary b { color: var(--text, #1a2433); font-weight: 700; }
+
+/* 카드 */
+.market-card {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.market-card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.market-card-title span { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+/* 신고가와 전세가율 목록을 나란히 (좁은 화면에서는 위아래로) */
+.market-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.market-two .market-card { margin-bottom: 0; }
+
+/* ----- 목록: 왼쪽에 이름과 설명, 오른쪽에 숫자 ----- */
+.market-list { margin: 0; padding: 0; list-style: none; }
+.market-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.market-row:first-child { border-top: none; }
+
+/* 왼쪽: 남는 폭을 다 쓰고, 이름이 길면 줄을 바꿉니다 */
+.market-left { flex: 1; min-width: 0; }
+.market-name { font-size: 14px; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+.market-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+/* 오른쪽: 숫자는 줄이 바뀌지 않게 */
+.market-right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.market-up { margin-left: 6px; font-size: 12px; font-weight: 600; color: #A32D2D; }
+
+/* 전세가율 막대 */
+.ratio-bar {
+  display: inline-block;
+  width: 56px;
+  height: 6px;
+  margin-right: 8px;
+  overflow: hidden;
+  background: #eef2f7;
+  border-radius: 3px;
+}
+.ratio-bar i { display: block; height: 100%; background: #378ADD; }
+.ratio-bar i.warn { background: #E24B4A; }
+.ratio-warn { color: #A32D2D; }
+
+/* 아래 안내 글과 색 견본 */
+.market-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.market-note .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 10px;
+  vertical-align: -1px;
+  border-radius: 2px;
+}
+.market-note .swatch:first-child { margin-left: 0; }
+.market-empty { margin: 8px 0; font-size: 14px; color: var(--muted); }
+
+/* 그래프 말풍선 */
+.market-tooltip {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #1a2433;
+  background: #fff;
+  border: 1px solid #0b1f3a;
+  border-radius: 4px;
+}
+
+/* ----- 폰처럼 좁은 화면 ----- */
+@media (max-width: 600px) {
+  .market-card { padding: 14px 14px; }
+  .market-two { grid-template-columns: 1fr; }
+  /* 막대는 숨기고 숫자만. 폭이 좁아 막대까지 넣으면 이름이 너무 좁아집니다 */
+  .ratio-bar { display: none; }
+}

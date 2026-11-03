@@ -1,0 +1,5 @@
+/* 불러오는 중, 불러오기 실패 안내 */
+.status { padding: 40px 20px; background: var(--card); color: var(--muted); text-align: center; border: 1px solid var(--line); border-radius: 12px; }
+.status p { margin: 0 0 12px; }
+.status strong { display: block; margin-bottom: 4px; color: var(--ink); }
+.status button { padding: 8px 16px; background: var(--primary); color: #fff; border: none; border-radius: 8px; cursor: pointer; }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.apttrade.backend.geocode.GeocodeMapper">
+
+    <!-- 좌표가 없는 단지 전부. 지역 표와 이어서 "서울", "종로구" 같은 이름도 같이 꺼냅니다 -->
+    <!-- SELECT에 적는 칸의 순서는 GeocodeTarget에 적힌 칸의 순서와 같아야 합니다 -->
+    <select id="findWithoutCoord" resultType="com.apttrade.backend.geocode.GeocodeTarget">
+        SELECT c.id,
+               r.sido_nm,
+               r.sgg_nm,
+               c.umd_nm,
+               c.jibun,
+               c.apt_nm
+        FROM apt_complex c
+                 JOIN region r ON r.sgg_cd = c.sgg_cd
+        WHERE c.lat IS NULL
+        ORDER BY c.id
+    </select>
+
+    <!-- 단지 하나에 좌표 채우기 -->
+    <update id="updateCoord">
+        UPDATE apt_complex
+        SET lat = #{lat},
+            lng = #{lng}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

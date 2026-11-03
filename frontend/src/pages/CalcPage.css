@@ -1,0 +1,35 @@
+/* 중개보수 계산기 화면 */
+
+/* 계산기 전체를 담는 카드 */
+.calc-card { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+
+/* 맨 위: 결과를 남색 바탕에 크게 */
+.calc-total { padding: 24px; background: var(--ink); color: #fff; }
+.calc-total-label { color: #aebace; font-size: 13px; }
+.calc-total-value { margin-top: 4px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.calc-total-sub { margin-top: 4px; color: #aebace; font-size: 13px; }
+
+/* 입력 영역 */
+.calc-body { padding: 16px 24px 8px; }
+.calc-field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; }
+.calc-field-label { color: var(--muted); font-size: 14px; }
+.calc-field .tabs { margin-bottom: 0; }
+.calc-input { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.calc-input input { width: 150px; text-align: right; }
+/* 입력한 숫자를 "21억 5,000만 원"처럼 읽어주는 줄 */
+.calc-hint { flex-basis: 100%; color: var(--primary); font-size: 13px; text-align: right; }
+.calc-error { margin: 4px 0 8px; color: var(--up); font-size: 14px; }
+
+/* 계산 내역 */
+.calc-rows { margin-top: 8px; border-top: 1px solid var(--line); }
+.calc-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+.calc-row:last-child { border-bottom: none; }
+.calc-row span:first-child { color: var(--muted); }
+.calc-row span:last-child { color: var(--ink); font-weight: 600; text-align: right; }
+/* ===== 더 좁은 화면(520px 이하): 휴대폰 ===== */
+@media (max-width: 520px) {
+  .calc-total { padding: 20px 16px; }
+  .calc-total-value { font-size: 26px; }
+  .calc-body { padding: 12px 16px 4px; }
+  .calc-input input { width: 120px; }
+}

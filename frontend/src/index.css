@@ -1,0 +1,59 @@
+/* 모든 화면에 공통으로 적용되는 기본 스타일 */
+
+/* 자주 쓰는 색에 이름을 붙여 둡니다. 다른 CSS에서 var(--ink)처럼 꺼내 씁니다 */
+:root {
+  --ink: #0b1f3a;           /* 짙은 남색: 메뉴, 제목, 큰 숫자 */
+  --primary: #1b3a63;       /* 남색: 버튼, 선택된 항목, 링크 */
+  --primary-soft: #e3eaf3;  /* 옅은 남색: 입력칸 강조 */
+  --text: #1a2433;          /* 기본 글자색 */
+  --muted: #5b6675;         /* 보조 글자색 */
+  --line: #d9dee6;          /* 구분선 */
+  --bg: #f3f5f8;            /* 화면 바탕색 */
+  --card: #ffffff;          /* 내용이 놓이는 흰 면 */
+  --up: #c0392b;            /* 신고가 표시. 국내 시세 표기 관례대로 오르면 빨강 */
+}
+
+/* 테두리와 안쪽 여백을 너비에 포함시켜, 크기 계산이 어긋나지 않게 합니다 */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;  /* 숫자 너비를 같게 해서 자릿수가 세로로 맞게 합니다 */
+}
+
+h1 { margin: 0 0 4px; color: var(--ink); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+/* 구역 제목 */
+h2 {
+  margin: 32px 0 10px;
+  padding-bottom: 8px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+}
+p { margin: 8px 0; }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button, input, select { font-family: inherit; font-size: 14px; letter-spacing: inherit; }
+
+/* 입력칸과 선택 상자의 공통 모양 */
+input[type="text"], input[type="number"], input[type="password"], select {
+  padding: 8px 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid #c3cad5;
+  border-radius: 4px;
+}
+input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+
+/* 키보드(Tab 키)로 이동할 때, 지금 어디에 있는지 테두리로 보여줍니다 */
+/* 마우스로 누를 때는 나타나지 않습니다 */
+a:focus-visible, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

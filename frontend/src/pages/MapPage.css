@@ -1,0 +1,244 @@
+/* 지도 화면: 왼쪽에 단지 목록, 오른쪽에 지도 */
+
+/* 전체 틀. 높이는 화면 높이에서 메뉴(56px)를 뺀 만큼입니다 */
+.map-page { display: flex; height: calc(100vh - 56px); min-height: 480px; }
+
+/* ----- 왼쪽: 검색과 단지 목록 ----- */
+.map-list { display: flex; flex-direction: column; width: 380px; background: var(--bg); border-right: 1px solid var(--line); }
+
+/* 목록 위쪽에 고정된 검색 영역 */
+.map-list-top { padding: 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.map-list-top .search-box { width: 100%; }
+.map-list-top .search-box input { height: 42px; border-radius: 8px; }
+.map-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.map-controls .tabs { margin-bottom: 0; }
+
+/* 검색 결과 목록: 키보드로 고를 수 있게 한 줄 한 줄이 버튼입니다 */
+.map-list .search-results li { padding: 0; }
+.map-list .search-results li.empty { padding: 10px 12px; }
+.map-list .search-results button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  border: none;
+  cursor: pointer;
+}
+.map-list .search-results button:hover,
+.map-list .search-results button.active { background: var(--bg); }
+.map-list .search-results button span { margin-left: 6px; color: var(--muted); font-size: 13px; }
+
+/* 카드가 쌓이는 영역: 넘치면 이 안에서만 스크롤됩니다 */
+.map-list-body { flex: 1; padding: 12px 16px 16px; overflow-y: auto; }
+.map-count { margin: 4px 0 12px; color: var(--muted); font-size: 13px; }
+
+/* ----- 오른쪽: 지도 ----- */
+.map-area { position: relative; flex: 1; }
+.map-canvas { position: absolute; inset: 0; z-index: 0; }
+
+/* 지도 위쪽 가운데에 뜨는 안내 */
+.map-notice {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.3);
+}
+
+/* 지도를 불러오지 못했을 때 지도 자리에 보여주는 안내 */
+.map-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+}
+.map-error strong { margin-bottom: 6px; color: var(--ink); font-size: 17px; }
+
+/* ----- 단지 카드 ----- */
+.complex-card {
+  position: relative;
+  margin-bottom: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(11, 31, 58, 0.06);
+}
+.complex-card.selected { border-color: var(--ink); box-shadow: 0 6px 18px rgba(11, 31, 58, 0.16); }
+
+/* 카드 윗부분(누르는 영역) */
+.card-main {
+  display: block;
+  width: 100%;
+  padding: 16px 52px 10px 18px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.card-name { display: block; color: var(--ink); font-size: 17px; font-weight: 700; }
+.card-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.card-label { display: block; margin-top: 14px; color: var(--muted); font-size: 12px; }
+.card-amount { display: block; margin-top: 2px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* 오른쪽 위의 찜 하트 */
+.card-heart { position: absolute; top: 12px; right: 12px; }
+
+/* 카드 아랫줄: 거래일과 상세 링크 */
+.card-foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 14px; color: var(--muted); font-size: 13px; }
+.card-foot a { font-weight: 600; }
+
+/* 선택된 카드에서 펼쳐지는 부분 */
+.card-more { padding: 2px 18px 8px; border-top: 1px solid var(--line); }
+.card-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+.card-row:last-child { border-bottom: none; }
+.card-row .k { color: var(--muted); white-space: nowrap; }
+.card-row .v { color: var(--ink); font-weight: 600; text-align: right; }
+.card-row .v small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+/* ----- 지도 위 가격 표시: 가격만 적힌 알약 모양 ----- */
+.pill {
+  position: relative;
+  margin-bottom: 7px;
+  padding: 4px 11px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.3);
+  cursor: pointer;
+}
+/* 알약 아래의 작은 꼬리 */
+.pill::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--ink);
+}
+/* 선택된 표시: 색을 뒤집고 조금 키웁니다 */
+.pill.selected { background: #fff; color: var(--ink); transform: scale(1.15); }
+/* ===== 좁은 화면(860px 이하): 위에서부터 검색, 지도, 카드 목록 순으로 세로 배치 ===== */
+@media (max-width: 860px) {
+  .map-page { flex-direction: column; height: auto; min-height: 0; }
+
+  /* 왼쪽 묶음을 풀어서, 그 안의 검색 영역과 카드 영역을 따로 배치할 수 있게 합니다 */
+  .map-list { display: contents; }
+
+  .map-list-top { order: 1; }
+  .map-area { order: 2; flex: none; height: 52vh; min-height: 320px; }
+  .map-list-body { order: 3; overflow: visible; background: var(--bg); }
+}
+/* 월세처럼 글자가 긴 금액은 조금 작게 보여줍니다 */
+.card-amount.long { font-size: 19px; }
+/* 지도 표시가 버튼이 되면서, 버튼 기본 모양 대신 우리 글꼴과 줄 높이를 쓰게 합니다 */
+.pill { display: block; font-family: inherit; line-height: 1.4; }
+/* 단지명이 길면 카드 밖으로 삐져나오지 않게 말줄임표(...)로 줄입니다 */
+.card-name, .card-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ----- 지역으로 이동: 검색칸 아래에 같은 폭으로 놓습니다 ----- */
+.region-select { display: block; width: 100%; margin-top: 8px; }
+/* ----- 검색 결과 앞의 작은 딱지: "역"과 "단지"를 구분합니다 ----- */
+.result-type {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+.result-type.station { color: #2f7f86; }
+.result-type.complex { color: var(--muted); }
+
+/* ----- 고른 역에 꽂는 표시 ----- */
+.station-pin {
+  padding: 4px 10px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #2f7f86;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.3);
+}
+/* ----- 검색 결과 목록: 20개까지 나오므로, 넘치면 목록 안에서 스크롤합니다 ----- */
+.search-results { max-height: 380px; overflow-y: auto; }
+
+/* 검색어와 같은 글자: 배경 없이 남색 굵은 글씨로 */
+mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none; }
+/* ----- 매매가 표시의 진하기: 파랑 한 가지 색, 비쌀수록 진하게 ----- */
+.pill { position: relative; }
+.pill.tier1 { background: #E6F1FB; color: #0C447C; border-color: #85B7EB; }
+.pill.tier2 { background: #378ADD; color: #fff; border-color: #185FA5; }
+.pill.tier3 { background: #0C447C; color: #fff; border-color: #042C53; }
+
+/* 신고가: 오른쪽 위의 빨간 점 */
+.pill.new-high::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  background: #E24B4A;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+}
+
+/* 선택한 단지: 색과 상관없이 보이도록 노란 테두리와 살짝 크게 */
+.pill.selected { box-shadow: 0 0 0 3px #FAC775; transform: scale(1.08); }
+
+/* ----- 범례: 지도 왼쪽 아래 ----- */
+.map-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #1a2433;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.map-legend .legend-title { font-weight: 600; }
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border-radius: 50%;
+}
+.legend-dot.tier1 { background: #E6F1FB; border: 1px solid #85B7EB; }
+.legend-dot.tier2 { background: #378ADD; }
+.legend-dot.tier3 { background: #0C447C; }
+.legend-dot.new-high { background: #E24B4A; }

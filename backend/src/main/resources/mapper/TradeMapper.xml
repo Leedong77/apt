@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.apttrade.backend.trade.TradeMapper">
+
+    <!--
+        목록 조회를 검색어가 있을 때와 없을 때로 나눠서 처리합니다.
+
+        [검색어가 없을 때]
+          거래가 백만 건이 넘어서, 전부 꺼내 정렬하면 몇 초씩 걸립니다.
+          그래서 색인(미리 정렬해 둔 목록)에서 필요한 20건의 번호만 먼저 집고,
+          그 20건에 대해서만 나머지 칸과 단지 이름을 붙입니다.
+
+        [검색어가 있을 때]
+          단지 표에서 이름이 맞는 단지를 먼저 고르고, 그 단지들의 거래만 정렬합니다.
+          고른 단지가 적어서 정렬할 양도 적습니다.
+
+        TRUNCATE(값, 2): 전용면적을 소수 둘째 자리까지만 남기고 버립니다 (114.7143 → 114.71)
+
+        CONCAT(g.sgg_nm, ' ', c.umd_nm): 동 이름 앞에 구 이름을 붙입니다 (정자동 → 성남시 분당구 정자동)
+          동 이름은 지역끼리 겹치기 때문에(신사동은 강남구에도 은평구에도 있습니다) 구 이름을 같이 보여줍니다.
+          화면에서는 이 값을 umdName이라는 이름으로 받습니다.
+    -->
+
+    <!-- 매매의 정렬 기준. 여러 곳에서 똑같이 쓰려고 따로 빼 두었습니다 -->
+    <!-- 금액 낮은순은 번호도 오름차순으로 맞춰야 색인을 한 방향으로 읽을 수 있습니다 -->
+    <sql id="saleOrder">
+        <choose>
+            <when test="sort == 'amountDesc'">s.deal_amount DESC, s.id DESC</when>
+            <when test="sort == 'amountAsc'">s.deal_amount ASC, s.id ASC</when>
+            <otherwise>s.deal_date DESC, s.id DESC</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 전월세의 정렬 기준 -->
+    <sql id="rentOrder">
+        <choose>
+            <when test="sort == 'amountDesc'">r.deposit DESC, r.id DESC</when>
+            <when test="sort == 'amountAsc'">r.deposit ASC, r.id ASC</when>
+            <otherwise>r.deal_date DESC, r.id DESC</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 매매 거래 목록 -->
+    <!-- SELECT에 적는 칸의 순서는 SaleRow에 적힌 칸의 순서와 같아야 합니다 -->
+    <select id="findSales" resultType="com.apttrade.backend.trade.SaleRow">
+        <choose>
+            <when test="keyword == null or keyword == ''">
+                SELECT s.id,
+                s.complex_id,
+                c.apt_nm,
+                CONCAT(g.sgg_nm, ' ', c.umd_nm),
+                s.deal_date,
+                s.deal_amount,
+                TRUNCATE(s.exclu_area, 2),
+                s.floor,
+                s.dealing_type,
+                s.canceled,
+                s.new_high
+                FROM (
+                <!-- 1) 색인에서 이번 페이지에 보여줄 거래의 번호만 집습니다 -->
+                SELECT s.id
+                FROM apt_sale s
+                ORDER BY <include refid="saleOrder"/>
+                LIMIT #{size} OFFSET #{offset}
+                ) picked
+                <!-- 2) 집은 번호의 거래에 대해서만 나머지 칸, 단지 이름, 구 이름을 붙입니다 -->
+                JOIN apt_sale s ON s.id = picked.id
+                JOIN apt_complex c ON c.id = s.complex_id
+                JOIN region g ON g.sgg_cd = c.sgg_cd
+                ORDER BY <include refid="saleOrder"/>
+            </when>
+            <otherwise>
+                SELECT s.id,
+                s.complex_id,
+                c.apt_nm,
+                CONCAT(g.sgg_nm, ' ', c.umd_nm),
+                s.deal_date,
+                s.deal_amount,
+                TRUNCATE(s.exclu_area, 2),
+                s.floor,
+                s.dealing_type,
+                s.canceled,
+                s.new_high
+                FROM apt_complex c
+                JOIN region g ON g.sgg_cd = c.sgg_cd
+                JOIN apt_sale s ON s.complex_id = c.id
+                WHERE c.apt_nm LIKE CONCAT('%', #{keyword}, '%')
+                ORDER BY <include refid="saleOrder"/>
+                LIMIT #{size} OFFSET #{offset}
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 매매 거래 전체 건수 -->
+    <select id="countSales" resultType="long">
+        <choose>
+            <when test="keyword == null or keyword == ''">
+                <!-- 검색어가 없으면 단지 표와 맞춰볼 필요 없이 거래 표만 셉니다 -->
+                SELECT COUNT(*)
+                FROM apt_sale
+            </when>
+            <otherwise>
+                SELECT COUNT(*)
+                FROM apt_complex c
+                JOIN apt_sale s ON s.complex_id = c.id
+                WHERE c.apt_nm LIKE CONCAT('%', #{keyword}, '%')
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 전월세 거래 목록 -->
+    <!-- SELECT에 적는 칸의 순서는 RentRow에 적힌 칸의 순서와 같아야 합니다 -->
+    <select id="findRents" resultType="com.apttrade.backend.trade.RentRow">
+        <choose>
+            <when test="keyword == null or keyword == ''">
+                SELECT r.id,
+                r.complex_id,
+                c.apt_nm,
+                CONCAT(g.sgg_nm, ' ', c.umd_nm),
+                r.deal_date,
+                r.deposit,
+                r.monthly_rent,
+                TRUNCATE(r.exclu_area, 2),
+                r.floor,
+                r.contract_type
+                FROM (
+                SELECT r.id
+                FROM apt_rent r
+                ORDER BY <include refid="rentOrder"/>
+                LIMIT #{size} OFFSET #{offset}
+                ) picked
+                JOIN apt_rent r ON r.id = picked.id
+                JOIN apt_complex c ON c.id = r.complex_id
+                JOIN region g ON g.sgg_cd = c.sgg_cd
+                ORDER BY <include refid="rentOrder"/>
+            </when>
+            <otherwise>
+                SELECT r.id,
+                r.complex_id,
+                c.apt_nm,
+                CONCAT(g.sgg_nm, ' ', c.umd_nm),
+                r.deal_date,
+                r.deposit,
+                r.monthly_rent,
+                TRUNCATE(r.exclu_area, 2),
+                r.floor,
+                r.contract_type
+                FROM apt_complex c
+                JOIN region g ON g.sgg_cd = c.sgg_cd
+                JOIN apt_rent r ON r.complex_id = c.id
+                WHERE c.apt_nm LIKE CONCAT('%', #{keyword}, '%')
+                ORDER BY <include refid="rentOrder"/>
+                LIMIT #{size} OFFSET #{offset}
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 전월세 거래 전체 건수 -->
+    <select id="countRents" resultType="long">
+        <choose>
+            <when test="keyword == null or keyword == ''">
+                SELECT COUNT(*)
+                FROM apt_rent
+            </when>
+            <otherwise>
+                SELECT COUNT(*)
+                FROM apt_complex c
+                JOIN apt_rent r ON r.complex_id = c.id
+                WHERE c.apt_nm LIKE CONCAT('%', #{keyword}, '%')
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

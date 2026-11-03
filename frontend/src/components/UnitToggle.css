@@ -1,0 +1,19 @@
+/* ㎡ | 평 전환 버튼 */
+.unit-toggle {
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: middle;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.unit-toggle button {
+  padding: 3px 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  border: none;
+  cursor: pointer;
+}
+.unit-toggle button.active { background: var(--primary); color: #fff; font-weight: bold; }

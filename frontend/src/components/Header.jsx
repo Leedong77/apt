@@ -1,0 +1,42 @@
+import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+
+// 모든 화면 위쪽에 보이는 메뉴
+// badge: 로고 옆에 보여줄 짧은 표시 (예: "시연용"). 비어 있으면 보여주지 않습니다
+// badgeTitle: 표시에 마우스를 올렸을 때 나오는 설명
+function Header({ badge = "", badgeTitle = "" }) {
+  const { user, logout } = useAuth();
+
+  return (
+    <header className="site-header">
+      <Link to="/" className="logo">아파트 실거래가</Link>
+
+      {badge && <span className="sample-badge" title={badgeTitle}>{badge}</span>}
+
+      <nav>
+        <NavLink to="/" end>지도</NavLink>
+        <NavLink to="/list">목록</NavLink>
+        <NavLink to="/market">시장 동향</NavLink>
+        <NavLink to="/favorites">관심 단지</NavLink>
+        <NavLink to="/calc">중개보수 계산기</NavLink>
+      </nav>
+
+      {/* 오른쪽 끝: 로그인 상태에 따라 다르게 보여줍니다 */}
+      <div className="auth">
+        {user ? (
+          <>
+            <span>{user.username}님</span>
+            <button onClick={logout}>로그아웃</button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login">로그인</NavLink>
+            <NavLink to="/signup">회원가입</NavLink>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export default Header;

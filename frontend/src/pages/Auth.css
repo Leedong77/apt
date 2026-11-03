@@ -1,0 +1,58 @@
+/* 로그인·회원가입 화면: 남색 배경 가운데에 흰 카드 하나 */
+
+/* 화면 전체를 채우는 남색 배경. 카드를 가로세로 가운데에 놓습니다 */
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 56px);
+  padding: 40px 20px;
+  background: var(--ink);
+}
+
+/* 가운데 카드 */
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+.auth-card h1 { margin-bottom: 20px; font-size: 24px; }
+
+/* 입력 양식 */
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.auth-form input { width: 100%; padding: 11px 12px; font-size: 15px; border-radius: 8px; }
+
+/* 비밀번호 칸: 오른쪽에 "보기" 버튼을 겹쳐 놓습니다 */
+.password-field { position: relative; }
+.password-field input { padding-right: 64px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  border: none;
+  cursor: pointer;
+}
+
+/* 가입 조건 안내 상자 */
+.auth-rules { padding: 12px 14px; background: var(--bg); color: var(--muted); font-size: 13px; border-radius: 8px; }
+.auth-rules strong { display: block; margin-bottom: 4px; color: var(--ink); }
+
+/* 안내 문구 */
+.auth-form .error { margin: 0; color: var(--up); font-size: 14px; }
+.auth-form .success { margin: 0; padding: 10px 12px; background: var(--primary-soft); color: var(--ink); font-size: 14px; border-radius: 8px; }
+
+/* 로그인·가입 버튼 */
+.auth-submit { padding: 12px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; }
+.auth-submit:hover { background: var(--ink); }
+
+/* 맨 아래의 다른 화면으로 가는 링크 */
+.auth-switch { margin-top: 4px; color: var(--muted); font-size: 14px; text-align: center; }

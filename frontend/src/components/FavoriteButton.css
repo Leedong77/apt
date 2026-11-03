@@ -1,0 +1,19 @@
+/* 관심 단지 찜 버튼: 글자가 있는 기본 모양 */
+.favorite-button { padding: 7px 14px; background: var(--card); color: var(--primary); border: 1px solid var(--primary); border-radius: 4px; cursor: pointer; }
+.favorite-button.on { background: var(--primary); color: #fff; font-weight: 600; }
+
+/* 관심 단지 찜 버튼: 하트만 있는 작은 모양 */
+.favorite-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.favorite-icon:hover { background: var(--bg); }
+.favorite-icon.on { color: var(--ink); }
