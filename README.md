@@ -1,0 +1,233 @@
+# 여기얼마집?
+
+[![CI](https://github.com/Leedong77/apt/actions/workflows/ci.yml/badge.svg)](https://github.com/Leedong77/apt/actions/workflows/ci.yml)
+
+서울·경기 아파트의 **매매·전월세 실거래가**를 지도와 단지별 그래프로 보는 서비스입니다.
+
+- 시연 사이트: https://apt-trade-7710c.web.app
+- 데이터: 국토교통부 실거래가 공개 API, 서울 25개 구 + 경기 47개 시·군·구 (지역 72곳)
+- 규모: 매매 약 400만 건 (2006년~), 전월세 약 130만 건 (2023년 11월~)
+
+> 시연 사이트는 서버 없이 미리 뽑아 둔 데이터 파일로 동작합니다.
+> 그래서 시연 사이트의 로그인·관심 단지는 브라우저에만 저장되고 비밀번호를 확인하지 않습니다.
+> 실제 회원가입·로그인(Spring Security)과 DB 저장은 이 저장소의 서버 코드에 있습니다.
+
+<!-- 화면 사진: docs/images 폴더에 넣고 아래 주석을 풀면 됩니다
+![지도 화면](docs/images/map.png)
+![단지 상세](docs/images/detail.png)
+![시장 동향](docs/images/market.png)
+-->
+
+## 주요 기능
+
+| 화면 | 할 수 있는 것 |
+|---|---|
+| **지도** | 지도에 보이는 단지들의 최근 매매가·전세가·월세를 가격 표시로 보여줍니다. 평당가에 따라 색이 진해지고, 신고가는 빨간 점으로 표시합니다. 지역·단지명·지하철역으로 검색합니다 |
+| **단지 상세** | 평형별 최근 거래, 전세가율, 매매·전세 추이 그래프(전체/최근 3년), 거래량, 월세 거래, 거래 내역 표. 저층·직거래·갱신 계약을 빼고 볼 수 있습니다. 작은 지도와 로드뷰 |
+| **실거래 목록** | 전체 거래를 최신순·금액순으로 보고, 단지명으로 검색합니다 |
+| **시장 동향** | 지역별 월별 거래량(36개월), 작년 같은 기간 대비 증감, 최근 신고가, 전세가율 높은 단지 |
+| **중개보수 계산기** | 매매·전세·월세의 중개보수 상한액 (2021년 개정 요율표) |
+| **회원·관심 단지** | 회원가입·로그인(세션), 관심 단지를 DB에 저장해 어느 기기에서나 같은 목록 |
+
+## 기술
+
+| 구분 | 기술 | 고른 이유 |
+|---|---|---|
+| 화면 | React 19, Vite, React Router | 지도·검색·그래프가 한 화면에서 함께 바뀌는 구조라 컴포넌트 단위로 상태를 나누기 좋음 |
+| 지도 | 카카오맵 JavaScript SDK | 국내 주소·로드뷰·지하철역 검색을 함께 쓸 수 있음 |
+| 그래프 | recharts | React 컴포넌트로 바로 쓰는 그래프 도구 |
+| 서버 | Spring Boot 4 (Java 21) | 국내 백엔드에서 가장 많이 쓰는 조합. Controller → Service → Mapper로 역할을 나누기 쉬움 |
+| DB 연결 | MyBatis | 400만 건 표에서 색인을 타도록 SQL을 직접 다듬어야 해서, SQL을 그대로 적는 방식을 골랐음 |
+| DB | MySQL 8.4 | 창 함수(ROW_NUMBER, MAX OVER)로 신고가·최근 거래를 SQL 한 번에 계산 |
+| 로그인 | Spring Security, BCrypt | 세션 방식. 화면과 서버가 같은 주소라 쿠키가 자연스럽고, 로그아웃하면 서버에서 바로 끊을 수 있음 |
+| 시연 배포 | Firebase Hosting | 서버 없이 정적 파일만으로 시연 |
+| 테스트 | JUnit 5, Spring Security Test, Vitest | 서버는 DB 없이 가짜 Mapper로, 화면은 계산 함수 위주로 시험 |
+
+## 구조
+
+```mermaid
+flowchart LR
+    subgraph FE["화면 (React)"]
+        pages["pages / components"] --> tradeApi["api/tradeApi.js<br/>(창구 스위치)"]
+        tradeApi -->|평소| serverApi["serverApi.js"]
+        tradeApi -->|시연용| demoApi["demoApi.js"]
+    end
+
+    serverApi -->|"/api/..."| controller
+    demoApi --> demoFiles[("public/demo/*.json<br/>(미리 뽑아 둔 파일)")]
+
+    subgraph BE["서버 (Spring Boot)"]
+        security["Spring Security<br/>세션·CSRF"] --> controller["Controller"]
+        controller --> service["Service"] --> mapper["Mapper (MyBatis)"]
+        job["수집 작업<br/>CollectJobService"] --> molit["국토교통부 API"]
+        job --> kakao["카카오 좌표 API"]
+    end
+
+    mapper --> db[("MySQL")]
+    job --> db
+```
+
+- 화면은 항상 `tradeApi.js`만 부릅니다. 이 파일이 실행 방식에 따라 **서버에 묻는 창구**와 **파일을 읽는 창구** 중 하나로 연결합니다. 두 창구는 같은 이름, 같은 모양으로 답하기 때문에 화면 코드는 차이를 모릅니다.
+- 서버는 기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `member`, `favorite`)마다 Controller → Service → Mapper로 나눴습니다.
+- 수집·좌표 기능은 관리용이라 설정(`apttrade.admin.enabled=true`)이 있을 때만 만들어집니다. 배포한 서버에는 이 주소가 아예 없습니다.
+
+### DB 표
+
+```mermaid
+erDiagram
+    region ||--o{ apt_complex : "sgg_cd"
+    apt_complex ||--o{ apt_sale : "단지의 매매"
+    apt_complex ||--o{ apt_rent : "단지의 전월세"
+    apt_complex ||--o{ apt_latest_sale : "평형별 최근 매매"
+    apt_complex ||--o{ apt_latest_rent : "최근 전세·월세"
+    member ||--o{ favorite : "찜"
+    apt_complex ||--o{ favorite : "찜된 단지"
+
+    apt_complex {
+        bigint id PK
+        char sgg_cd
+        varchar umd_nm
+        varchar jibun
+        varchar apt_nm
+        decimal lat
+        decimal lng
+    }
+    apt_sale {
+        bigint id PK
+        bigint complex_id FK
+        date deal_date
+        int deal_amount
+        decimal exclu_area
+        tinyint canceled
+        tinyint new_high
+    }
+    apt_rent {
+        bigint id PK
+        bigint complex_id FK
+        date deal_date
+        int deposit
+        int monthly_rent
+        varchar contract_type
+    }
+    apt_latest_sale {
+        bigint complex_id PK
+        int area_group PK
+        bigint sale_id
+    }
+    apt_latest_rent {
+        bigint complex_id PK
+        char rent_kind PK
+        bigint rent_id
+    }
+    member {
+        bigint id PK
+        varchar username UK
+        varchar password_hash
+    }
+    favorite {
+        bigint member_id PK
+        bigint complex_id PK
+    }
+    region {
+        char sgg_cd PK
+        varchar sido_nm
+        varchar sgg_nm
+    }
+    collect_log {
+        bigint id PK
+        varchar trade_type
+        char sgg_cd
+        char deal_ym
+        int row_count
+    }
+```
+
+전체 설계와 색인은 [`schema.sql`](schema.sql)에 있습니다.
+
+## 고민하고 해결한 것
+
+### 1. 400만 건에서 지도를 빠르게: "단지별 최근 거래" 표
+지도에 단지 300곳이 보이면, 단지마다 "가장 최근 매매·전세·월세"를 골라야 합니다. 처음에는 요청마다 그 단지들의 거래 전체를 줄 세워(`ROW_NUMBER`) 골랐는데, 거래가 400만 건이 되자 지도를 움직일 때마다 느려졌습니다.
+
+→ **수집할 때 미리 계산**해서 `apt_latest_sale`, `apt_latest_rent` 표에 "어느 거래가 최근인지" 번호만 적어 두고, 지도는 그 번호로 바로 꺼내도록 바꿨습니다. 거래 내용은 거래 표에만 있어서 같은 정보를 두 번 들고 있지 않습니다. 구 하나를 받을 때마다 그 구의 줄만 지우고 다시 계산하며, 지우기와 넣기를 한 트랜잭션으로 묶어서 계산하는 동안에도 지도에는 예전 값이 보입니다.
+
+### 2. 목록 화면의 정렬: 번호만 먼저 고르기
+검색어 없이 전체 거래를 최신순으로 20건 보여줄 때, 거래·단지·지역 표를 먼저 합친 뒤 정렬하면 400만 줄을 합쳐야 합니다.
+
+→ 색인만으로 **이번 페이지 20건의 번호를 먼저 집고**, 그 20건에만 단지명과 지역명을 붙이도록 SQL을 나눴습니다. 금액 낮은순은 번호도 오름차순으로 맞춰 색인을 한 방향으로 읽게 했습니다. 뒤쪽 페이지일수록 건너뛸 줄이 늘어나서 500페이지까지로 제한했습니다.
+
+### 3. 신고가 계산: 창 함수
+"같은 단지·같은 평형에서 앞선 거래들의 최고가보다 비싸게 팔린 거래"를 신고가로 봅니다. 거래마다 앞선 거래를 다시 찾는 대신 `MAX(...) OVER (PARTITION BY 단지, 평형 ORDER BY 계약일 ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)`으로 한 번에 계산합니다. 해제된 거래는 비교에서 뺍니다.
+
+### 4. 실거래 신고의 시차
+실거래는 계약 후 30일 안에 신고하면 되고, 해제 신고는 더 늦게 들어옵니다. 그래서
+- 수집 작업은 최근 3개월은 이미 받았어도 **항상 다시 받습니다** (그 구·그 달을 지우고 다시 넣기).
+- 시장 동향의 "작년 대비"는 신고가 덜 끝난 지난달·이번 달을 빼고 **두 달 전에서 끝나는 3개월**로 비교합니다. 안 그러면 언제나 "작년보다 줄었다"로 나옵니다.
+- 그래프에서 최근 두 달은 연한 색으로 칠하고 "신고가 덜 끝나 적게 나온다"고 적었습니다.
+
+### 5. 늦게 도착한 답 버리기
+검색어를 빠르게 바꾸거나 지도를 연달아 움직이면, 앞서 보낸 요청의 답이 나중에 도착할 수 있습니다. 데이터를 불러오는 공통 도구(`useAsync`)가 요청마다 이름표를 붙이고, 지금 조건의 이름표와 다른 답은 버립니다. 답에 "어느 조건에 대한 답인지"를 같이 실어서, 예전 목록은 흐리게 보여주고 지도와 목록이 다른 곳을 가리키지 않게 했습니다.
+
+### 6. 로그인 보안
+- 비밀번호는 BCrypt로 바꾼 값만 저장합니다. BCrypt는 72바이트까지만 읽어서 비밀번호를 64자로 제한했습니다.
+- 없는 아이디와 틀린 비밀번호에 **같은 답(401)**을 줍니다. 다르게 답하면 가입된 아이디를 알아낼 수 있습니다.
+- 로그인할 때 **세션 번호를 새로 바꿉니다** (세션 고정 공격 방지). 세션에는 비밀번호 해시를 넣지 않습니다.
+- 세션 쿠키는 `HttpOnly`(자바스크립트로 못 읽음), `SameSite=Lax`이고, 데이터를 바꾸는 요청은 **CSRF 확인값**(`XSRF-TOKEN` 쿠키 → `X-XSRF-TOKEN` 머리말)이 맞아야 받습니다.
+- 찜 주소는 회원 번호를 받지 않고 **로그인 정보에서 꺼내서**, 남의 찜은 볼 수도 바꿀 수도 없습니다.
+- 서버는 오류의 자세한 내용(예: DB 오류 문구)을 답에 싣지 않고, 화면은 상태 번호(401, 409 등)로 안내 문구를 고릅니다.
+
+### 7. 외부 API를 믿지 않기
+- 국토교통부 답에 금액·면적·날짜가 빈 칸이거나 말이 안 되는 값(2월 30일)이 섞여 있어도, **그 거래만 건너뛰고** 나머지는 저장합니다. 한 건 때문에 한 구의 한 달 치가 통째로 빠지지 않게 했습니다.
+- 연속 5번 실패하면(하루 요청 한도 초과 등) 수집 작업이 스스로 멈추고, 다시 시작하면 받은 달은 건너뛰고 남은 것만 받습니다 (`collect_log`).
+- XML을 읽을 때 외부 파일을 끌어오는 내용(XXE)을 막는 설정을 켰습니다.
+
+## 실행
+
+### 서버 (`backend/`)
+1. MySQL 8.4에서 `schema.sql`을 실행해 DB와 표를 만듭니다.
+2. `backend/application-secret.properties`를 만들고 DB 아이디·비밀번호와 API 키를 적습니다. 이 파일은 GitHub에 올리지 않습니다.
+   ```properties
+   spring.datasource.username=...
+   spring.datasource.password=...
+   molit.service-key=...      # 수집할 때만 필요
+   kakao.rest-key=...         # 좌표를 구할 때만 필요
+   apttrade.admin.enabled=true  # 수집·좌표 주소를 열 때만
+   ```
+3. `backend/` 폴더에서 실행합니다.
+   ```bash
+   ./gradlew bootRun
+   ```
+
+### 화면 (`frontend/`)
+`frontend/.env.local`에 카카오맵 JavaScript 키를 적고 실행합니다.
+```bash
+npm install
+npm run dev            # http://localhost:5173, /api 요청은 8080 서버로 넘어갑니다
+npx vite --mode demo   # 서버 없이 시연용 파일로 실행
+```
+
+### 테스트
+```bash
+cd backend && ./gradlew test        # DB와 비밀 파일 없이도 돕니다
+cd frontend && npm test && npm run lint
+```
+GitHub에 올릴 때마다 GitHub Actions가 위 테스트를 자동으로 돌립니다.
+
+## API
+
+| 주소 | 설명 |
+|---|---|
+| `GET /api/complexes?swLat=&swLng=&neLat=&neLng=` | 지도 범위 안의 단지 요약 (최대 300곳) |
+| `GET /api/complexes?ids=1,2,3` | 번호로 고른 단지 요약 |
+| `GET /api/complexes/{id}` | 단지 정보와 모든 거래 |
+| `GET /api/complexes/search?keyword=` | 단지 검색 ("오포 대성"처럼 지역을 섞어도 찾음) |
+| `GET /api/trades?type=sale&keyword=&sort=&page=&size=` | 실거래 목록 |
+| `GET /api/market?sggCd=11680` | 지역 시장 동향 |
+| `GET /api/regions`, `GET /api/data-info` | 지역 목록, 데이터 기준일 |
+| `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | 회원 |
+| `GET /api/favorites`, `PUT·DELETE /api/favorites/{id}` | 관심 단지 (로그인 필요) |
+
+## 알고 있는 한계
+- 시연 사이트는 서버가 없어서 데이터가 파일을 뽑은 날에 멈춰 있고, 목록 화면은 최근 2,000건 안에서만 찾습니다.
+- 로그인 시도 횟수 제한은 없습니다.
+- 지도를 넓게 보면 단지가 300곳까지만 표시됩니다.
