@@ -9,14 +9,24 @@ import { formatPrice } from "../utils/format";
 
 // 관심 단지 목록 화면
 function FavoritesPage() {
-  const { user } = useAuth();
-  const { favorites } = useFavorites();
+  const { user, checked } = useAuth();
+  const { favorites, ready, error: favoritesError, retry: retryFavorites } = useFavorites();
 
   // 창구에 찜한 단지들의 요약만 요청합니다. 찜 목록이 바뀌면 다시 요청합니다
   const { data: summaries, error, retry } = useAsync(
     () => fetchComplexSummariesByIds(favorites),
     [favorites.join(",")]
   );
+
+  // 서버에 로그인 상태를 아직 묻는 중이면 기다립니다 ("로그인하세요"가 잠깐 보였다 사라지지 않게)
+  if (!checked) {
+    return (
+      <div className="container">
+        <h1>관심 단지</h1>
+        <Loading />
+      </div>
+    );
+  }
 
   // 로그인하지 않았으면 안내만 보여줍니다
   if (!user) {
@@ -28,7 +38,17 @@ function FavoritesPage() {
     );
   }
 
-  // 실패했을 때
+  // 찜 목록을 받아오지 못했을 때
+  if (favoritesError) {
+    return (
+      <div className="container">
+        <h1>관심 단지</h1>
+        <LoadError message={favoritesError} onRetry={retryFavorites} />
+      </div>
+    );
+  }
+
+  // 단지 정보를 받아오지 못했을 때
   if (error) {
     return (
       <div className="container">
@@ -38,8 +58,8 @@ function FavoritesPage() {
     );
   }
 
-  // 아직 받는 중일 때
-  if (!summaries) {
+  // 아직 받는 중일 때 (찜 목록이나 단지 정보)
+  if (!ready || !summaries) {
     return (
       <div className="container">
         <h1>관심 단지</h1>

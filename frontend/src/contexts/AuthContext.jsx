@@ -1,38 +1,47 @@
-import { createContext, useContext, useState } from "react";
-import { readJson, writeJson, removeSaved } from "../utils/storage";
+import { createContext, useContext, useEffect, useState } from "react";
+import { fetchMe, login as loginApi, logout as logoutApi } from "../api/tradeApi";
 
 // 로그인 정보를 담아 둘 공용 보관함
 const AuthContext = createContext(null);
 
-// 브라우저에 기억해 둔 로그인 정보를 읽습니다. 없거나 모양이 이상하면 null
-function readSavedUser() {
-  const saved = readJson("user", null);
-  if (saved && typeof saved.username === "string") {
-    return { username: saved.username };
-  }
-  return null;
-}
-
 // 로그인 상태를 앱 전체에 나눠 주는 컴포넌트
+// 로그인 정보는 서버의 세션에 있습니다. 화면은 처음 열릴 때 서버에 "지금 누구로 로그인돼 있나"를 물어봅니다
+// (시연용에서는 서버 대신 브라우저에 기억해 둔 아이디를 읽습니다. api/demoApi.js)
 export function AuthProvider({ children }) {
-  // 새로고침해도 로그인이 유지되도록, 브라우저에 기억해 둔 값을 먼저 읽습니다
-  const [user, setUser] = useState(readSavedUser);
+  // 로그인한 사용자 ({ username }) 또는 null
+  const [user, setUser] = useState(null);
 
-  // 로그인: 사용자 정보를 기억합니다 (비밀번호는 어디에도 저장하지 않습니다)
-  function login(username) {
-    const nextUser = { username: username };
-    setUser(nextUser);
-    writeJson("user", nextUser);
+  // 서버에 로그인 상태를 물어봤는지. 묻기 전에는 "로그인 안 함"과 구분해야
+  // 관심 단지 화면이 "로그인하세요"를 잠깐 보여줬다가 바뀌는 일이 없습니다
+  const [checked, setChecked] = useState(false);
+
+  // 화면이 처음 열릴 때 한 번 물어봅니다
+  useEffect(() => {
+    fetchMe()
+      .then((me) => setUser(me))
+      .catch(() => setUser(null))  // 서버가 꺼져 있어도 화면은 "로그인 안 함"으로 계속 씁니다
+      .finally(() => setChecked(true));
+  }, []);
+
+  // 로그인: 서버가 아이디와 비밀번호를 확인합니다. 틀리면 오류를 던지고, 로그인 화면이 안내를 보여줍니다
+  async function login(username, password) {
+    const me = await loginApi(username, password);
+    setUser(me);
   }
 
-  // 로그아웃: 기억해 둔 정보를 지웁니다
-  function logout() {
+  // 로그아웃: 서버의 세션을 지웁니다
+  // 서버 요청이 실패해도 화면에서는 로그아웃 상태로 바꿉니다 (사용자가 로그아웃을 눌렀으니까요)
+  async function logout() {
+    try {
+      await logoutApi();
+    } catch {
+      // 서버가 꺼져 있거나 세션이 이미 끝났어도 화면은 로그아웃 상태로 둡니다
+    }
     setUser(null);
-    removeSaved("user");
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, checked, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

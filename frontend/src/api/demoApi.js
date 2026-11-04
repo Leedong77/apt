@@ -10,6 +10,8 @@
 //   trades-sale.json 등     목록 화면용 최근 거래
 //   data-info.json          기준일
 
+import { readJson, writeJson, removeSaved } from "../utils/storage";
+
 // 한 번에 돌려줄 단지의 최대 수 (서버와 같은 값)
 const MAX_COMPLEXES = 300;
 
@@ -212,4 +214,66 @@ export function fetchMarket(sggCd) {
 // 돌려주는 값: { latestDealDate, sample: false, demo: true, exportedAt: 파일을 뽑은 날짜 }
 export function fetchDataInfo() {
   return load("data-info.json");
+}
+// ----- 로그인과 찜 -----
+// 시연용에는 서버가 없어서 회원 정보를 확인할 곳이 없습니다
+// 그래서 아이디만 이 브라우저에 기억하고(비밀번호는 저장하지 않음), 찜도 이 브라우저에만 저장합니다
+// serverApi와 이름과 모양을 똑같이 맞춰서, 화면은 어느 쪽인지 몰라도 됩니다
+
+// 사용자마다 찜 목록을 따로 저장하기 위한 이름
+function favoritesKey(username) {
+  return "favorites:" + username;
+}
+
+// 지금 이 브라우저에 로그인해 둔 아이디. 없으면 null
+function savedUsername() {
+  const saved = readJson("user", null);
+  return saved && typeof saved.username === "string" ? saved.username : null;
+}
+
+// 지금 로그인한 사람. 돌려주는 값: { username } 또는 null
+export async function fetchMe() {
+  const username = savedUsername();
+  return username ? { username: username } : null;
+}
+
+// 회원가입: 시연용이라 저장하지 않고 성공으로 처리합니다
+export async function signup() {
+}
+
+// 로그인: 시연용이라 비밀번호를 확인하지 않고 아이디만 기억합니다
+export async function login(username) {
+  writeJson("user", { username: username });
+  return { username: username };
+}
+
+export async function logout() {
+  removeSaved("user");
+}
+
+// 찜한 단지 번호들. 로그인하지 않았으면 빈 목록
+export async function fetchFavorites() {
+  const username = savedUsername();
+  if (!username) {
+    return [];
+  }
+  const saved = readJson(favoritesKey(username), []);
+  // 배열이 아니거나 번호가 아닌 값이 섞여 있으면 걸러냅니다
+  return Array.isArray(saved) ? saved.filter((v) => typeof v === "number") : [];
+}
+
+export async function addFavorite(complexId) {
+  const username = savedUsername();
+  const ids = await fetchFavorites();
+  if (username && !ids.includes(complexId)) {
+    writeJson(favoritesKey(username), ids.concat(complexId));
+  }
+}
+
+export async function removeFavorite(complexId) {
+  const username = savedUsername();
+  const ids = await fetchFavorites();
+  if (username) {
+    writeJson(favoritesKey(username), ids.filter((id) => id !== complexId));
+  }
 }

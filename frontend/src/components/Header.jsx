@@ -1,4 +1,4 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
 // 모든 화면 위쪽에 보이는 메뉴
@@ -6,6 +6,13 @@ import { useAuth } from "../contexts/AuthContext";
 // badgeTitle: 표시에 마우스를 올렸을 때 나오는 설명
 function Header({ badge = "", badgeTitle = "" }) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // 로그아웃하면 첫 화면으로 갑니다 (관심 단지 화면에 있었다면 남의 화면처럼 남지 않게)
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
 
   return (
     <header className="site-header">
@@ -29,7 +36,7 @@ function Header({ badge = "", badgeTitle = "" }) {
         {user ? (
           <>
             <span>{user.username}님</span>
-            <button onClick={logout}>로그아웃</button>
+            <button onClick={handleLogout}>로그아웃</button>
           </>
         ) : (
           <>

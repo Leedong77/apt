@@ -107,3 +107,80 @@ export function fetchMarket(sggCd) {
 export function fetchDataInfo() {
   return getJson("/api/data-info");
 }
+// ----- 로그인과 찜 -----
+// 로그인은 세션 방식입니다. 로그인하면 서버가 번호표 쿠키(JSESSIONID)를 주고, 브라우저가 요청마다 알아서 같이 보냅니다
+
+// 서버가 실패로 답했을 때 던지는 오류. 화면이 상태 번호(status)를 보고 안내 문구를 고릅니다
+// (서버는 보안상 오류의 자세한 내용을 답에 싣지 않아서, 번호로 구분합니다)
+export class ApiError extends Error {
+  constructor(status) {
+    super(`서버가 오류를 돌려줬습니다. (${status})`);
+    this.status = status;
+  }
+}
+
+// 브라우저 쿠키에서 이름이 name인 값을 꺼냅니다
+function readCookie(name) {
+  const found = document.cookie.split("; ").find((c) => c.startsWith(name + "="));
+  return found ? decodeURIComponent(found.slice(name.length + 1)) : "";
+}
+
+// 서버의 데이터를 바꾸는 요청(POST, PUT, DELETE)을 보냅니다
+// CSRF 방어: 서버가 XSRF-TOKEN 쿠키에 넣어 준 값을 머리말(X-XSRF-TOKEN)에 그대로 실어 보냅니다
+//   다른 사이트는 우리 쿠키를 읽을 수 없어서 이 머리말을 만들 수 없습니다. 서버는 둘이 같을 때만 받아 줍니다
+async function send(method, url, body) {
+  const headers = { "X-XSRF-TOKEN": readCookie("XSRF-TOKEN") };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const res = await fetch(url, {
+    method: method,
+    headers: headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status);
+  }
+  return res;
+}
+
+// 지금 로그인한 사람을 묻습니다. 돌려주는 값: { username: "tester" } 또는 로그인하지 않았으면 null
+// 이 요청을 한 번 하면 서버가 CSRF 확인용 쿠키도 같이 줍니다. 그래서 화면이 처음 열릴 때 가장 먼저 부릅니다
+export async function fetchMe() {
+  const data = await getJson("/api/auth/me");
+  return data.username ? { username: data.username } : null;
+}
+
+// 회원가입. 실패하면 ApiError (409: 이미 있는 아이디, 400: 입력 조건이 맞지 않음)
+export async function signup(username, password) {
+  await send("POST", "/api/auth/signup", { username: username, password: password });
+}
+
+// 로그인. 돌려주는 값: { username } (DB에 저장된 그대로의 아이디)
+// 실패하면 ApiError (401: 아이디 또는 비밀번호가 맞지 않음)
+export async function login(username, password) {
+  const res = await send("POST", "/api/auth/login", { username: username, password: password });
+  const data = await res.json();
+  return { username: data.username };
+}
+
+// 로그아웃
+export async function logout() {
+  await send("POST", "/api/auth/logout");
+}
+
+// 내가 찜한 단지 번호들. 예: [12, 345]
+export function fetchFavorites() {
+  return getJson("/api/favorites");
+}
+
+// 찜하기
+export async function addFavorite(complexId) {
+  await send("PUT", `/api/favorites/${complexId}`);
+}
+
+// 찜 빼기
+export async function removeFavorite(complexId) {
+  await send("DELETE", `/api/favorites/${complexId}`);
+}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { signup, IS_DEMO } from "../api/tradeApi";
 import "./Auth.css";
 
 // 입력값을 검사해서, 문제가 있으면 안내 문구를, 없으면 빈 글자를 돌려줍니다
@@ -8,8 +9,9 @@ function validate(username, password, passwordConfirm) {
   if (!/^[a-zA-Z0-9]{4,20}$/.test(username)) {
     return "아이디는 영문과 숫자로 4~20자여야 합니다.";
   }
-  if (password.length < 8) {
-    return "비밀번호는 8자 이상이어야 합니다.";
+  // 64자까지: 서버가 쓰는 BCrypt는 72바이트 뒤의 글자를 무시해서, 서버와 같은 기준으로 막습니다
+  if (password.length < 8 || password.length > 64) {
+    return "비밀번호는 8~64자여야 합니다.";
   }
   if (password !== passwordConfirm) {
     return "비밀번호가 서로 다릅니다.";
@@ -24,20 +26,37 @@ function SignupPage() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);  // 비밀번호를 글자로 보여줄지
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);  // 서버의 답을 기다리는 중인지 (버튼을 두 번 누르지 않게)
 
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
+    // 서버도 같은 검사를 하지만, 먼저 화면에서 걸러서 바로 안내합니다
     const message = validate(username, password, passwordConfirm);
     if (message !== "") {
       setError(message);
       return;
     }
 
-    // [임시] 서버가 없어서 저장 없이 완료 처리합니다.
-    // 서버를 연결하면 여기서 가입 정보를 서버에 보내 저장합니다.
+    // 서버에 가입 정보를 보냅니다. 비밀번호는 서버가 BCrypt로 바꿔서 저장합니다
+    setSending(true);
+    setError("");
+    try {
+      await signup(username, password);
+    } catch (err) {
+      // 409: 같은 아이디가 이미 있음 (대소문자만 다른 아이디도 같은 아이디로 봅니다)
+      if (err.status === 409) {
+        setError("이미 사용 중인 아이디입니다.");
+      } else if (err.status === 400) {
+        setError("가입 조건을 다시 확인해 주세요.");
+      } else {
+        setError("가입하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+      setSending(false);
+      return;
+    }
 
     // 로그인 화면으로 이동하면서 안내 문구를 같이 넘깁니다
     navigate("/login", { state: { message: "가입이 완료됐습니다. 로그인해 주세요." } });
@@ -80,12 +99,21 @@ function SignupPage() {
           {/* 입력하기 전에 조건이 먼저 보이게 합니다 */}
           <div className="auth-rules">
             <strong>가입 조건</strong>
-            아이디는 영문과 숫자로 4~20자, 비밀번호는 8자 이상이어야 합니다.
+            아이디는 영문과 숫자로 4~20자, 비밀번호는 8~64자여야 합니다.
           </div>
+
+          {/* 시연용에는 서버가 없어서 진짜 회원 확인을 하지 않습니다. 오해하지 않게 알려줍니다 */}
+          {IS_DEMO && (
+            <p className="auth-rules">
+              시연용 화면이라 가입 정보를 저장하지 않고, 관심 단지는 이 브라우저에만 저장됩니다.
+            </p>
+          )}
 
           {error && <p className="error">{error}</p>}
 
-          <button type="submit" className="auth-submit">가입하기</button>
+          <button type="submit" className="auth-submit" disabled={sending}>
+            {sending ? "가입하는 중입니다" : "가입하기"}
+          </button>
 
           <p className="auth-switch">
             이미 회원이신가요? <Link to="/login">로그인</Link>

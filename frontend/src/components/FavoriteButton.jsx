@@ -6,13 +6,17 @@ import "./FavoriteButton.css";
 // 관심 단지 찜 버튼
 // complexId: 단지 번호, compact: true면 글자 없이 하트만 보여줍니다
 function FavoriteButton({ complexId, compact = false }) {
-  const { user } = useAuth();
+  const { user, checked } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
 
   const on = isFavorite(complexId);
 
   function handleClick() {
+    // 서버에 로그인 상태를 아직 묻는 중이면 무시합니다 (화면이 열리고 아주 잠깐입니다)
+    if (!checked) {
+      return;
+    }
     // 로그인하지 않았으면 로그인 화면으로 보냅니다
     if (!user) {
       alert("로그인 후 이용할 수 있습니다.");

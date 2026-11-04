@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.apttrade.backend.member.MemberMapper">
+
+    <!-- 아이디로 회원 찾기 -->
+    <!-- SELECT에 적는 칸의 순서는 LoginMember에 적힌 칸의 순서와 같아야 합니다 -->
+    <!-- DB의 글자 비교는 대소문자를 가리지 않아서, Tester로 가입했으면 tester로도 찾습니다 -->
+    <select id="findByUsername" resultType="com.apttrade.backend.member.LoginMember">
+        SELECT id, username, password_hash
+        FROM member
+        WHERE username = #{username}
+    </select>
+
+    <!-- 회원 넣기 -->
+    <insert id="insert">
+        INSERT INTO member (username, password_hash)
+        VALUES (#{username}, #{passwordHash})
+    </insert>
+
+</mapper>

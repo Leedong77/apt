@@ -57,16 +57,20 @@ firebase deploy --only hosting
 
 ### 화면 상태
 
-- `contexts/AuthContext`, `FavoriteContext`: 로그인·찜은 아직 서버 없이 브라우저 저장소(`utils/storage.js`)에만 저장한다. DB에 member/favorite 표는 이미 있다.
+- `contexts/AuthContext`, `FavoriteContext`: 로그인은 서버 세션, 찜은 DB(favorite 표)에 저장한다. 화면이 처음 열릴 때 `/api/auth/me`로 로그인 상태를 묻는다. 시연용(`demoApi.js`)에서는 서버가 없어서 아이디와 찜을 브라우저 저장소(`utils/storage.js`)에만 저장하고, 비밀번호는 확인하지 않는다.
+- 데이터를 바꾸는 요청(POST·PUT·DELETE)은 `serverApi.js`의 `send()`로 보낸다. `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 머리말에 실어야 서버가 받아 준다 (CSRF 방어).
+- 서버는 보안상 오류 문구를 답에 싣지 않는다. 화면은 `ApiError.status`(401, 409 등)를 보고 안내 문구를 고른다.
 - `contexts/UnitContext`: 면적 단위(㎡/평) 전환
 - 계산 로직은 `utils/`에 모여 있고 테스트(`*.test.js`)도 거기 있다.
 
 ### 서버
 
-기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `health`)마다 Controller → Service → Mapper(인터페이스) 구조. SQL은 `src/main/resources/mapper/*.xml`. DB 칸 이름은 camelCase로 자동 변환된다.
+기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `health`, `member`, `favorite`)마다 Controller → Service → Mapper(인터페이스) 구조. SQL은 `src/main/resources/mapper/*.xml`. DB 칸 이름은 camelCase로 자동 변환된다.
 
 - `collect`: 국토부 실거래 API(`MolitApiClient` + `MolitXmlParser`)에서 구·월 단위로 받아, 그 구·월 거래를 지우고 다시 넣는다. 넣은 뒤 신고가(`new_high`)와 단지별 최근 거래 표(`apt_latest_sale`, `apt_latest_rent`)를 그 구 단위로 다시 계산한다. 지도·관심 단지의 "최근 거래"는 이 표에 적힌 거래 번호로 꺼내므로, 거래를 DB에 직접 넣거나 지웠다면 `/api/collect/latest/refresh`로 다시 계산해야 지도와 맞는다. 긴 작업은 `CollectJobService`가 스레드 하나로 돌리고 `/api/collect/job`으로 진행 상황을 본다.
 - `geocode`: 카카오로 단지 좌표(lat/lng)를 채운다.
+- `member`, `config/SecurityConfig`: Spring Security 세션 로그인. 비밀번호는 BCrypt. 회원가입·로그인·"나 누구?"는 `AuthController`, 로그아웃(`POST /api/auth/logout`)은 SecurityConfig가 처리한다. `/api/favorites`만 로그인이 필요하고 나머지는 누구나 볼 수 있다.
+- `favorite`: 찜. 회원 번호는 주소로 받지 않고 로그인 정보(`@AuthenticationPrincipal LoginMember`)에서 꺼낸다. 한 회원당 300곳까지.
 - `collect`와 `geocode` 컨트롤러는 `apttrade.admin.enabled=true`일 때만 만들어진다 (`@ConditionalOnProperty`).
 - DB 아이디·비밀번호·API 키는 `backend/application-secret.properties`(resources 밖)에서 읽는다. `spring.config.import=optional:file:./...`라서 서버를 `backend/` 폴더 기준으로 실행해야 읽힌다. 파일이 없어도 오류 없이 켜지므로, DB 연결이 안 되면 이 파일 위치부터 의심한다.
 

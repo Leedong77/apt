@@ -9,7 +9,10 @@
 import * as serverApi from "./serverApi";
 import * as demoApi from "./demoApi";
 
-const api = import.meta.env.VITE_DEMO === "true" ? demoApi : serverApi;
+// 시연용으로 도는 중인지. 화면이 "시연용이라 ~합니다" 같은 안내를 보여줄 때 씁니다
+export const IS_DEMO = import.meta.env.VITE_DEMO === "true";
+
+const api = IS_DEMO ? demoApi : serverApi;
 
 export const fetchTrades = api.fetchTrades;
 export const fetchComplexDetail = api.fetchComplexDetail;
@@ -19,3 +22,12 @@ export const searchComplexes = api.searchComplexes;
 export const fetchRegions = api.fetchRegions;
 export const fetchMarket = api.fetchMarket;
 export const fetchDataInfo = api.fetchDataInfo;
+
+// 로그인과 찜
+export const fetchMe = api.fetchMe;
+export const signup = api.signup;
+export const login = api.login;
+export const logout = api.logout;
+export const fetchFavorites = api.fetchFavorites;
+export const addFavorite = api.addFavorite;
+export const removeFavorite = api.removeFavorite;
