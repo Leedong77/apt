@@ -10,6 +10,10 @@ import { Loading, LoadError } from "../components/StatusMessage";
 // 한 페이지에 보여줄 건수
 const PAGE_SIZE = 20;
 
+// 볼 수 있는 마지막 페이지 (서버와 같은 값)
+// 뒤쪽 페이지는 DB가 앞의 거래를 전부 건너뛰어야 해서 느립니다. 더 뒤는 검색어나 정렬로 좁혀서 봅니다
+const MAX_PAGES = 500;
+
 // 실거래 목록 화면
 function ListPage() {
   const [tab, setTab] = useState("sale");
@@ -51,7 +55,9 @@ function ListPage() {
     setPage(1);
   }
 
-  const totalPages = ready ? Math.ceil(data.totalCount / PAGE_SIZE) : 0;
+  // 전체 페이지 수. 너무 많으면 MAX_PAGES에서 자릅니다
+  const allPages = ready ? Math.ceil(data.totalCount / PAGE_SIZE) : 0;
+  const totalPages = Math.min(allPages, MAX_PAGES);
 
   return (
     <div className="container">
@@ -113,6 +119,13 @@ function ListPage() {
 
           {totalPages > 1 && (
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          )}
+
+          {/* 페이지가 잘렸으면 전부인 것처럼 보이지 않게 알려줍니다 */}
+          {allPages > MAX_PAGES && (
+            <p className="note">
+              {MAX_PAGES}페이지까지만 볼 수 있습니다. 더 찾으려면 단지명으로 검색하거나 정렬을 바꿔 보세요.
+            </p>
           )}
         </>
       )}

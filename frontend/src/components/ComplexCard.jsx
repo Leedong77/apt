@@ -4,6 +4,7 @@ import FavoriteButton from "./FavoriteButton";
 import HelpTip from "./HelpTip";
 import { formatArea } from "../utils/area";
 import { formatPrice } from "../utils/format";
+import { floorText } from "../utils/floor";
 
 // 월세 금액을 "4억 2,000만 원 / 월 240만 원"처럼 보여줍니다
 function monthlyText(t) {
@@ -17,8 +18,9 @@ function ComplexCard({ summary, mode, selected, onSelect }) {
   const { complex, lastSale, lastJeonse, lastMonthly, jeonse } = summary;
 
   // 카드에 크게 보여줄 거래와 문구: 전환 버튼에 따라 달라집니다
-  let head = null;         // 크게 보여줄 거래
-  let headLabel = "";      // 큰 숫자 위의 제목 줄
+  // 아래 if 문에서 세 경우 모두 값을 정하므로 처음 값은 적지 않습니다
+  let head;                // 크게 보여줄 거래
+  let headLabel;           // 큰 숫자 위의 제목 줄
   let headAmount = "";     // 큰 숫자
   let calcLink = "";       // 중개보수 계산기로 가는 주소
 
@@ -51,7 +53,7 @@ function ComplexCard({ summary, mode, selected, onSelect }) {
 
   // 거래 한 건의 조건을 "전용 84.83㎡, 5층, 2024-09-08"처럼 보여줍니다
   function info(t) {
-    return `전용 ${formatArea(t.excluArea, unit)}, ${t.floor}층, ${t.dealDate}`;
+    return `전용 ${formatArea(t.excluArea, unit)}, ${floorText(t.floor)}, ${t.dealDate}`;
   }
 
   return (

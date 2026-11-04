@@ -7,6 +7,6 @@ public record CollectResult(
         String dealYm,     // 계약년월
         int fetched,       // 국토교통부에서 받은 건수
         int saved,         // DB에 넣은 건수
-        int skipped        // 단지명이나 동 이름이 없어서 건너뛴 건수
+        int skipped        // 단지명·동 이름·계약일·금액·면적이 없어서 건너뛴 건수
 ) {
 }

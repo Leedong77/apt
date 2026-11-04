@@ -13,9 +13,9 @@ public record SaleItem(
         Integer buildYear,     // 준공연도
         String aptSeq,         // 국토부가 붙인 단지 일련번호
         String roadNm,         // 도로명
-        LocalDate dealDate,    // 계약일
-        int dealAmount,        // 거래금액 (만원)
-        BigDecimal excluArea,  // 전용면적 (㎡)
+        LocalDate dealDate,    // 계약일. 비어 있거나 잘못된 날짜면 null
+        Integer dealAmount,    // 거래금액 (만원). 비어 있으면 null
+        BigDecimal excluArea,  // 전용면적 (㎡). 비어 있으면 null
         Integer floor,         // 층
         String aptDong,        // 동
         String dealingType,    // 거래유형 (중개거래 또는 직거래)

@@ -2,6 +2,7 @@ package com.apttrade.backend.collect;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +63,7 @@ public class MolitXmlParser {
                 text(item, "roadNm"),
                 toDealDate(item),
                 toAmount(text(item, "dealAmount")),
-                new BigDecimal(text(item, "excluUseAr")),
+                toDecimal(text(item, "excluUseAr")),
                 toInteger(text(item, "floor")),
                 text(item, "aptDong"),
                 text(item, "dealingGbn"),
@@ -90,7 +91,7 @@ public class MolitXmlParser {
                 toDealDate(item),
                 deposit == null ? 0 : deposit,
                 monthlyRent == null ? 0 : monthlyRent,
-                new BigDecimal(text(item, "excluUseAr")),
+                toDecimal(text(item, "excluUseAr")),
                 toInteger(text(item, "floor")),
                 text(item, "contractType"),
                 text(item, "contractTerm"),
@@ -141,32 +142,74 @@ public class MolitXmlParser {
     }
 
     // 계약일: 연, 월, 일이 따로 오므로 하나의 날짜로 합칩니다
+    // 하나라도 비어 있거나 말이 안 되는 날짜(2월 30일 등)면 null을 돌려줍니다. 그 거래는 수집할 때 건너뜁니다
     private LocalDate toDealDate(Element item) {
-        return LocalDate.of(
-                Integer.parseInt(text(item, "dealYear")),
-                Integer.parseInt(text(item, "dealMonth")),
-                Integer.parseInt(text(item, "dealDay")));
+        Integer year = toInteger(text(item, "dealYear"));
+        Integer month = toInteger(text(item, "dealMonth"));
+        Integer day = toInteger(text(item, "dealDay"));
+        if (year == null || month == null || day == null) {
+            return null;
+        }
+        try {
+            return LocalDate.of(year, month, day);
+        } catch (DateTimeException e) {
+            return null;
+        }
     }
 
-    // 글자를 숫자로 바꿉니다. 비어 있으면 null
+    // 아래 함수들은 값이 비어 있거나 숫자가 아니면 null을 돌려줍니다
+    // 오류를 던지면 거래 한 건 때문에 그 구의 그 달 전체가 수집되지 않기 때문입니다
+    // null이 된 칸 때문에 쓸 수 없는 거래는 CollectService가 건너뛰고 건수를 셉니다
+
+    // 글자를 숫자로 바꿉니다
     private Integer toInteger(String value) {
-        return value == null ? null : Integer.valueOf(value);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
-    // "75,000"처럼 쉼표가 든 금액을 숫자로 바꿉니다. 비어 있으면 null
+    // "75,000"처럼 쉼표가 든 금액을 숫자로 바꿉니다
     private Integer toAmount(String value) {
-        return value == null ? null : Integer.valueOf(value.replace(",", ""));
+        return value == null ? null : toInteger(value.replace(",", ""));
     }
 
-    // "24.11.13" 같은 두 자리 연도 날짜를 2024-11-13으로 바꿉니다. 비어 있으면 null
+    // "59.9426" 같은 면적을 숫자로 바꿉니다
+    private BigDecimal toDecimal(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return new BigDecimal(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // "24.11.13" 같은 두 자리 연도 날짜를 2024-11-13으로 바꿉니다
+    // 해제일은 참고용이라, 모양이 다르면 거래는 그대로 두고 해제일만 비웁니다
     private LocalDate toShortDate(String value) {
         if (value == null) {
             return null;
         }
         String[] parts = value.split("\\.");
-        return LocalDate.of(
-                2000 + Integer.parseInt(parts[0]),
-                Integer.parseInt(parts[1]),
-                Integer.parseInt(parts[2]));
+        if (parts.length != 3) {
+            return null;
+        }
+        Integer year = toInteger(parts[0]);
+        Integer month = toInteger(parts[1]);
+        Integer day = toInteger(parts[2]);
+        if (year == null || month == null || day == null) {
+            return null;
+        }
+        try {
+            return LocalDate.of(2000 + year, month, day);
+        } catch (DateTimeException e) {
+            return null;
+        }
     }
 }

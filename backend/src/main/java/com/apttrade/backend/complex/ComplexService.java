@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,9 @@ public class ComplexService {
 
     // 검색어를 띄어쓰기로 나눴을 때 쓸 조각의 최대 수. 터무니없이 긴 검색어로 SQL이 길어지는 걸 막습니다
     private static final int MAX_TOKENS = 5;
+
+    // 지역 코드는 숫자 5자리 (예: 11110)
+    private static final Pattern REGION_CODE = Pattern.compile("\\d{5}");
 
     private final ComplexMapper complexMapper;
 
@@ -54,15 +59,26 @@ public class ComplexService {
     }
 
     // 번호로 고른 단지들의 요약을 돌려줍니다 (관심 단지 화면)
+    // 한 번에 고를 수 있는 단지는 MAX_COMPLEXES곳까지입니다. 주소에 번호를 수천 개 넣어 서버를 붙잡는 일을 막습니다
     public List<ComplexSummary> findSummariesByIds(List<Long> ids) {
-        if (ids.isEmpty()) {
+        // 같은 번호가 여러 번 들어와도 한 번만 찾습니다. 비어 있는 칸(ids=1,,2)은 뺍니다
+        List<Long> uniqueIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (uniqueIds.isEmpty()) {
             return List.of();
         }
-        return summarize(complexMapper.findByIds(ids));
+        if (uniqueIds.size() > MAX_COMPLEXES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "단지는 한 번에 " + MAX_COMPLEXES + "곳까지만 고를 수 있습니다.");
+        }
+        return summarize(complexMapper.findByIds(uniqueIds));
     }
 
     // 한 구의 모든 단지의 요약을 돌려줍니다 (시연용 파일을 만들 때)
     public List<ComplexSummary> findSummariesBySggCd(String sggCd) {
+        if (!REGION_CODE.matcher(sggCd).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "지역 코드는 11110처럼 숫자 5자리여야 합니다. 받은 값: " + sggCd);
+        }
         return summarize(complexMapper.findBySggCd(sggCd));
     }
 

@@ -8,12 +8,13 @@ const ROADVIEW_RADIUS = 150;
 // 단지 위치를 보여주는 작은 지도. lat(위도), lng(경도)를 받습니다.
 // 지도와 로드뷰(거리 사진)를 버튼으로 바꿔 볼 수 있습니다
 // 단지 상세 화면에서만 쓰는 컴포넌트라서, 단지 번호는 주소(/complex/1)에서 직접 읽습니다
+// 단지가 바뀌면 상세 화면이 key로 이 컴포넌트를 새로 만듭니다. 그래서 보기 상태(지도/로드뷰)는 저절로 처음으로 돌아갑니다
 function MiniMap({ lat, lng }) {
   const mapBoxRef = useRef(null);    // 지도를 그릴 div
   const roadBoxRef = useRef(null);   // 로드뷰를 그릴 div
-  const turnRef = useRef(0);         // 다른 단지로 바뀌었는지 알아보는 번호표
 
-  const [failed, setFailed] = useState(false);       // 지도를 불러오지 못했는지
+  // 카카오 지도 도구를 불러오지 못했는지. 처음 그릴 때 한 번만 확인합니다
+  const [failed] = useState(() => !window.kakao || !window.kakao.maps);
   const [view, setView] = useState("map");           // 지금 보는 것: "map"(지도) 또는 "road"(로드뷰)
   const [roadStatus, setRoadStatus] = useState("idle");  // 로드뷰 상태: idle(아직), loading, ok, none(없음)
   const { complexId } = useParams();                 // 지금 보고 있는 단지의 번호
@@ -21,23 +22,18 @@ function MiniMap({ lat, lng }) {
   // 좌표가 있는지. 좌표를 아직 못 구한 단지는 지도를 그릴 수 없습니다
   const hasPosition = lat !== null && lat !== undefined && lng !== null && lng !== undefined;
 
-  // 단지가 바뀌면: 지도를 새로 그리고, 로드뷰는 처음 상태로 돌립니다
+  // 지도를 그립니다. 좌표가 없거나 카카오 지도 도구를 못 불러왔으면 안내만 보여줍니다
   useEffect(() => {
-    turnRef.current = turnRef.current + 1;  // 번호표를 바꿔서, 앞 단지의 늦은 로드뷰 답을 무시하게 합니다
-    setView("map");
-    setRoadStatus("idle");
-
-    if (!hasPosition) {
-      return;
-    }
-
-    // 카카오 지도 도구를 불러오지 못했으면 안내만 보여줍니다
-    if (!window.kakao || !window.kakao.maps) {
-      setFailed(true);
+    if (!hasPosition || failed) {
       return;
     }
 
     window.kakao.maps.load(() => {
+      // 그사이 화면을 떠났으면 그릴 자리가 없습니다
+      if (!mapBoxRef.current || !roadBoxRef.current) {
+        return;
+      }
+
       const kakao = window.kakao;
       const position = new kakao.maps.LatLng(lat, lng);
 
@@ -64,17 +60,17 @@ function MiniMap({ lat, lng }) {
       // 단지 위치에 마커를 찍습니다
       new kakao.maps.Marker({ position: position, map: map });
     });
-  }, [lat, lng, hasPosition]);
+  }, [lat, lng, hasPosition, failed]);
 
-  // 로드뷰 버튼을 처음 눌렀을 때: 가장 가까운 로드뷰를 찾아 그립니다
+  // 로드뷰 버튼을 눌렀을 때: 처음 한 번만 가장 가까운 로드뷰를 찾아 그립니다
   // 누르기 전에는 불러오지 않습니다. 대부분은 지도만 보고 지나가기 때문입니다
-  useEffect(() => {
-    if (view !== "road" || roadStatus !== "idle" || !hasPosition || failed) {
+  function showRoadview() {
+    setView("road");
+    if (roadStatus !== "idle") {
       return;
     }
 
     setRoadStatus("loading");
-    const myTurn = turnRef.current;
 
     window.kakao.maps.load(() => {
       const kakao = window.kakao;
@@ -83,8 +79,8 @@ function MiniMap({ lat, lng }) {
 
       // 단지 좌표에서 가장 가까운 로드뷰 사진의 번호를 찾습니다
       client.getNearestPanoId(position, ROADVIEW_RADIUS, (panoId) => {
-        // 그사이 다른 단지로 넘어갔으면 이 답은 버립니다
-        if (myTurn !== turnRef.current) {
+        // 그사이 화면을 떠났으면 이 답은 버립니다
+        if (!roadBoxRef.current) {
           return;
         }
         if (panoId === null) {
@@ -97,7 +93,7 @@ function MiniMap({ lat, lng }) {
         setRoadStatus("ok");
       });
     });
-  }, [view, roadStatus, lat, lng, hasPosition, failed]);
+  }
 
   if (!hasPosition) {
     return (
@@ -134,7 +130,7 @@ function MiniMap({ lat, lng }) {
         <button type="button" className={view === "map" ? "active" : ""} onClick={() => setView("map")}>
           지도
         </button>
-        <button type="button" className={view === "road" ? "active" : ""} onClick={() => setView("road")}>
+        <button type="button" className={view === "road" ? "active" : ""} onClick={showRoadview}>
           로드뷰
         </button>
       </div>

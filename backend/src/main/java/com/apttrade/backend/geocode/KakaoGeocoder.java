@@ -21,12 +21,18 @@ public class KakaoGeocoder {
     private final String restKey;
 
     // application-secret.properties에 적어 둔 kakao.rest-key 값을 스프링이 넣어 줍니다
-    public KakaoGeocoder(@Value("${kakao.rest-key}") String restKey) {
+    // 값이 없어도 서버는 켜지게 합니다. 좌표 구하기를 부를 때 키가 없으면 그때 이유를 알려줍니다
+    public KakaoGeocoder(@Value("${kakao.rest-key:}") String restKey) {
         this.restKey = restKey;
     }
 
     // 주소의 좌표를 찾습니다. 못 찾으면 null을 돌려줍니다
     public Coord find(String address) {
+        if (restKey.isBlank()) {
+            throw new IllegalStateException(
+                    "카카오 REST API 키(kakao.rest-key)가 없습니다. backend/application-secret.properties를 확인하세요.");
+        }
+
         AddressResponse response;
         try {
             response = restClient.get()

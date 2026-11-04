@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.apttrade.backend.geocode.GeocodeResult;
 import com.apttrade.backend.geocode.GeocodeService;
 
 import jakarta.annotation.PreDestroy;
@@ -130,6 +131,9 @@ public class CollectJobService {
             // 매매와 전월세 중 더 이른 달부터 시작합니다
             YearMonth start = saleStart.isBefore(rentStart) ? saleStart : rentStart;
 
+            // 어느 구에서든 새로 받은 게 있었는지. 있으면 마지막에 새 단지들의 좌표를 한 번에 구합니다
+            boolean collectedAny = false;
+
             for (String lawdCd : regions) {
                 if (stopRequested) {
                     break;
@@ -160,12 +164,21 @@ public class CollectJobService {
                     break;
                 }
 
-                // 새로 받은 게 있을 때만 그 구의 신고가를 다시 계산하고 좌표를 채웁니다
+                // 새로 받은 게 있을 때만 그 구의 신고가와 최근 거래를 다시 계산합니다
                 if (collectedHere > 0) {
                     finishRegion(lawdCd);
+                    collectedAny = true;
                 }
 
                 regionsDone = regionsDone + 1;
+            }
+
+            // 좌표는 모든 구를 다 돈 뒤에 한 번만 구합니다
+            // 구마다 구하면, 좌표를 못 찾은 단지를 구 수(72번)만큼 카카오에 다시 묻게 됩니다
+            // 사용자가 멈춘 경우에는 바로 멈추고, 국토부 요청 실패로 멈춘 경우에는 받아 둔 단지의 좌표를 구합니다
+            boolean userStopped = stopRequested && consecutiveFailures < MAX_CONSECUTIVE_FAILURES;
+            if (collectedAny && !userStopped) {
+                geocodeNewComplexes();
             }
 
             if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -183,10 +196,10 @@ public class CollectJobService {
         }
     }
 
-    // 한 구를 마무리합니다: 신고가와 단지별 최근 거래를 다시 계산하고, 새로 생긴 단지들의 좌표를 채웁니다
+    // 한 구를 마무리합니다: 신고가와 단지별 최근 거래를 다시 계산합니다
     // 여기서 오류가 나도 기록만 하고 다음 구로 넘어갑니다. 거래 수집은 이미 끝났기 때문입니다
     private void finishRegion(String lawdCd) {
-        message = lawdCd + " 신고가와 최근 거래를 계산하고 좌표를 구하는 중입니다.";
+        message = lawdCd + " 신고가와 최근 거래를 계산하는 중입니다.";
 
         try {
             collectService.refreshNewHigh(lawdCd);
@@ -199,11 +212,19 @@ public class CollectJobService {
         } catch (Exception e) {
             addFailure("최근 거래 계산 " + lawdCd + ": " + e.getMessage());
         }
+    }
 
+    // 좌표가 없는 단지들의 좌표를 구합니다. 실패해도 기록만 하고 작업은 마무리합니다
+    private void geocodeNewComplexes() {
+        message = "새로 생긴 단지들의 좌표를 구하는 중입니다.";
         try {
-            geocodeService.geocodeAll();
+            GeocodeResult result = geocodeService.geocodeAll();
+            if (!result.failed().isEmpty()) {
+                addFailure("좌표 구하기: " + result.total() + "곳 중 " + result.failed().size()
+                        + "곳을 못 구했습니다. /api/collect/geocode로 목록을 볼 수 있습니다.");
+            }
         } catch (Exception e) {
-            addFailure("좌표 구하기 " + lawdCd + ": " + e.getMessage());
+            addFailure("좌표 구하기: " + e.getMessage());
         }
     }
 

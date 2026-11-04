@@ -28,6 +28,11 @@ const TIER_HIGH = 5000;  // 이 값 이상이면 진한 파랑
 const DEFAULT_LAT = 37.5725;
 const DEFAULT_LNG = 126.9640;
 
+// 카카오 지도 도구를 불러왔는지 알려줍니다 (index.html의 script가 실패하면 window.kakao가 없습니다)
+function kakaoLoaded() {
+  return Boolean(window.kakao && window.kakao.maps);
+}
+
 // 지도 표시에 적을 가격을 구합니다. 그 종류의 거래가 없으면 null을 돌려줍니다
 // mode: "sale"(매매가), "jeonse"(전세가), "monthly"(월세)
 function pillText(summary, mode) {
@@ -174,7 +179,8 @@ function MapPage() {
   const [searchWord, setSearchWord] = useState("");    // 잠깐 기다렸다가 확정한 검색어
   const [activeIndex, setActiveIndex] = useState(0);   // 검색 결과 중 키보드로 가리키고 있는 줄
   const [zoomedOut, setZoomedOut] = useState(false);   // 너무 축소된 상태인지
-  const [mapFailed, setMapFailed] = useState(false);   // 지도를 불러오지 못했는지
+  // 지도를 불러오지 못했는지. 화면이 열릴 때 한 번만 확인합니다
+  const [mapFailed] = useState(() => !kakaoLoaded());
   const [mapReady, setMapReady] = useState(false);     // 지도가 만들어졌는지
   const [listHidden, setListHidden] = useState(false); // 왼쪽 목록을 접었는지 (접으면 지도가 넓어집니다)
 
@@ -184,7 +190,8 @@ function MapPage() {
 
   // 지금 지도에 보이는 범위
   // undefined: 아직 모름, null: 범위 제한 없음(지도를 못 불러온 경우), 그 외: 남서쪽·북동쪽 좌표
-  const [bounds, setBounds] = useState(undefined);
+  // 지도를 못 불러왔으면 처음부터 "범위 제한 없음"으로 시작해서, 목록은 범위 없이 요청합니다
+  const [bounds, setBounds] = useState(() => (kakaoLoaded() ? undefined : null));
   const boundsKey = bounds === undefined ? "unknown" : JSON.stringify(bounds);
 
   // 창구에 "이 범위 안의 단지"를 요청합니다. 범위가 바뀔 때마다 다시 요청합니다
@@ -220,10 +227,8 @@ function MapPage() {
 
   // 화면이 처음 그려진 뒤에 한 번 실행됩니다: 지도 만들기
   useEffect(() => {
-    // 카카오 지도 도구를 불러오지 못했으면 지도 자리에 안내를 보여주고, 목록은 범위 제한 없이 요청합니다
-    if (!window.kakao || !window.kakao.maps) {
-      setMapFailed(true);
-      setBounds(null);
+    // 카카오 지도 도구를 불러오지 못했으면 지도를 만들지 않습니다 (지도 자리에는 안내가 보입니다)
+    if (mapFailed) {
       return;
     }
 
@@ -243,7 +248,7 @@ function MapPage() {
       }
       setMapReady(true);
     });
-  }, [start]);
+  }, [start, mapFailed]);
 
   // 지도가 준비되면: 지도가 움직이다 멈출 때마다 보이는 범위를 다시 확인합니다
   useEffect(() => {

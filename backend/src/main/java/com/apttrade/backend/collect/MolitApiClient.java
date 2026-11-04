@@ -26,7 +26,9 @@ public class MolitApiClient {
     private final String serviceKey;
 
     // application-secret.properties에 적어 둔 molit.service-key 값을 스프링이 넣어 줍니다
-    public MolitApiClient(@Value("${molit.service-key}") String serviceKey) {
+    // 값이 없어도(":" 뒤가 비어 있음) 서버는 켜지게 합니다. 수집을 하지 않는 배포 서버나 테스트에는 이 키가 없기 때문입니다
+    // 키가 없는 채로 수집을 부르면 아래 fetch에서 이유를 알려줍니다
+    public MolitApiClient(@Value("${molit.service-key:}") String serviceKey) {
         this.serviceKey = serviceKey;
     }
 
@@ -44,6 +46,11 @@ public class MolitApiClient {
 
     // 매매와 전월세는 주소만 다르고 요청하는 방식이 같아서, 공통 부분을 여기에 모았습니다
     private byte[] fetch(String baseUrl, String lawdCd, String dealYmd, int pageNo, int numOfRows) {
+        if (serviceKey.isBlank()) {
+            throw new IllegalStateException(
+                    "국토교통부 인증키(molit.service-key)가 없습니다. backend/application-secret.properties를 확인하세요.");
+        }
+
         String url = baseUrl
                 + "?serviceKey=" + serviceKey
                 + "&LAWD_CD=" + lawdCd

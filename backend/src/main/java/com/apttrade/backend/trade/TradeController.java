@@ -13,6 +13,12 @@ public class TradeController {
     // 한 번에 가져갈 수 있는 최대 건수. 누가 size=1000000을 넣어도 서버가 버티도록 막습니다
     private static final int MAX_SIZE = 100;
 
+    // 볼 수 있는 마지막 페이지. 화면의 MAX_PAGES와 같은 값입니다
+    // 뒤쪽 페이지일수록 DB가 앞의 거래를 전부 세고 건너뛰어야 해서 느려집니다 (400만 건이면 몇 초)
+    // 아주 큰 값을 넣으면 "몇 건 건너뛸지" 계산이 int 범위를 넘어 음수가 되어 오류가 나기도 합니다
+    // 더 뒤를 보고 싶으면 검색어나 정렬로 좁혀서 봅니다
+    private static final int MAX_PAGE = 500;
+
     private final TradeService tradeService;
 
     public TradeController(TradeService tradeService) {
@@ -32,6 +38,11 @@ public class TradeController {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), MAX_SIZE);
         String safeKeyword = keyword.trim();
+
+        if (safePage > MAX_PAGE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    MAX_PAGE + "페이지까지만 볼 수 있습니다. 검색어나 정렬로 좁혀 보세요.");
+        }
 
         if ("sale".equals(type)) {
             return tradeService.findSales(safeKeyword, sort, safePage, safeSize);

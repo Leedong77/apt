@@ -98,6 +98,40 @@ class MolitXmlParserTest {
     }
 
     @Test
+    void 빈_칸이나_이상한_값이_있어도_다른_거래는_그대로_읽는다() {
+        // 첫 거래: 금액과 면적이 비어 있음, 두 번째 거래: 날짜가 말이 안 됨(2월 30일), 해제일 모양이 다름
+        // 세 번째 거래: 정상
+        String xml = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header>
+                <body><items>
+                <item><aptNm>가단지</aptNm><dealAmount> </dealAmount><dealDay>1</dealDay><dealMonth>9</dealMonth><dealYear>2024</dealYear><excluUseAr> </excluUseAr><floor> </floor><jibun>1</jibun><sggCd>11110</sggCd><umdNm>숭인동</umdNm></item>
+                <item><aptNm>나단지</aptNm><cdealDay>2024-11-13</cdealDay><cdealType>O</cdealType><dealAmount>50,000</dealAmount><dealDay>30</dealDay><dealMonth>2</dealMonth><dealYear>2024</dealYear><excluUseAr>84.9</excluUseAr><floor>3</floor><jibun>2</jibun><sggCd>11110</sggCd><umdNm>숭인동</umdNm></item>
+                <item><aptNm>다단지</aptNm><dealAmount>60,000</dealAmount><dealDay>2</dealDay><dealMonth>9</dealMonth><dealYear>2024</dealYear><excluUseAr>59.9</excluUseAr><floor>5</floor><jibun>3</jibun><sggCd>11110</sggCd><umdNm>숭인동</umdNm></item>
+                </items><numOfRows>10</numOfRows><pageNo>1</pageNo><totalCount>3</totalCount></body></response>
+                """;
+
+        SalePage page = parser.parseSales(bytes(xml));
+
+        // 오류를 던지지 않고 세 건을 모두 돌려줍니다. 쓸 수 없는 칸만 비어 있습니다
+        assertThat(page.items()).hasSize(3);
+
+        SaleItem empty = page.items().get(0);
+        assertThat(empty.dealAmount()).isNull();
+        assertThat(empty.excluArea()).isNull();
+        assertThat(empty.floor()).isNull();
+
+        SaleItem badDate = page.items().get(1);
+        assertThat(badDate.dealDate()).isNull();
+        assertThat(badDate.canceled()).isTrue();
+        assertThat(badDate.cancelDate()).isNull();
+
+        SaleItem ok = page.items().get(2);
+        assertThat(ok.dealAmount()).isEqualTo(60000);
+        assertThat(ok.dealDate()).isEqualTo(LocalDate.of(2024, 9, 2));
+    }
+
+    @Test
     void 오류_코드가_오면_예외를_던진다() {
         String xml = """
                 <?xml version="1.0" encoding="utf-8"?>

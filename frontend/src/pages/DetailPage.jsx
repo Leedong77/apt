@@ -16,7 +16,7 @@ import MiniMap from "../components/MiniMap";
 import { Loading, LoadError } from "../components/StatusMessage";
 import { formatPrice } from "../utils/format";
 import { calcJeonseRatio, JEONSE_GAP_WARN_DAYS } from "../utils/calc";
-import { isLowFloor, LOW_FLOOR_MAX } from "../utils/floor";
+import { isLowFloor, floorText, LOW_FLOOR_MAX } from "../utils/floor";
 import { areaGroup, areaGroupsOf, formatArea, toPyeong } from "../utils/area";
 import { periodStats, shiftMonth, currentMonth, monthText } from "../utils/monthly";
 import "./DetailPage.css";
@@ -53,6 +53,10 @@ function DetailPage() {
   const params = useParams();
   const complexId = Number(params.complexId);
 
+  // 주소는 누구나 손으로 고칠 수 있어서, /complex/abc 같은 번호는 묻지 않고 바로 "찾을 수 없음"으로 보여줍니다
+  // (서버에 물으면 "요청이 잘못됐다"는 오류가 와서 "불러오지 못했다"는 엉뚱한 안내가 나옵니다)
+  const validId = Number.isInteger(complexId) && complexId > 0;
+
   const { unit } = useUnit();  // 지금 고른 면적 단위
 
   const [pickedArea, setPickedArea] = useState(null);          // 사용자가 고른 평형
@@ -65,7 +69,7 @@ function DetailPage() {
 
   // 창구에 이 단지의 정보와 거래 내역을 요청합니다. 단지가 바뀌면 다시 요청합니다
   const { data, loading, error, retry } = useAsync(
-    () => fetchComplexDetail(complexId),
+    () => (validId ? fetchComplexDetail(complexId) : Promise.resolve(null)),
     [complexId]
   );
 
@@ -136,7 +140,7 @@ function DetailPage() {
 
   // 거래 한 건의 조건을 "전용 84.83㎡, 5층, 2024-09-08"처럼 보여줍니다
   function tradeInfo(t) {
-    return `전용 ${formatArea(t.excluArea, unit)}, ${t.floor}층, ${t.dealDate}`;
+    return `전용 ${formatArea(t.excluArea, unit)}, ${floorText(t.floor)}, ${t.dealDate}`;
   }
 
   // 평형을 고르면 표를 다시 처음 줄 수로 돌립니다
@@ -258,7 +262,7 @@ function DetailPage() {
       <div className="detail-head">
         <div>
           <h1>{complex.aptName}</h1>
-          <p>{complex.umdName}, {complex.buildYear}년 준공</p>
+          <p>{complex.umdName}{complex.buildYear && `, ${complex.buildYear}년 준공`}</p>
         </div>
         <FavoriteButton complexId={complex.id} />
       </div>
@@ -273,7 +277,7 @@ function DetailPage() {
             </div>
             <div className="info-row">
               <dt>준공</dt>
-              <dd>{complex.buildYear}년</dd>
+              <dd>{complex.buildYear ? `${complex.buildYear}년` : "-"}</dd>
             </div>
             <div className="info-row">
               <dt>거래된 전용면적</dt>
@@ -295,7 +299,8 @@ function DetailPage() {
           </dl>
         </div>
 
-        <MiniMap lat={complex.lat} lng={complex.lng} />
+        {/* key: 단지가 바뀌면 작은 지도를 새로 만들어, 지도/로드뷰 상태가 앞 단지의 것으로 남지 않게 합니다 */}
+        <MiniMap key={complex.id} lat={complex.lat} lng={complex.lng} />
       </div>
 
       {/* 거래 기록이 하나도 없는 단지 */}
@@ -376,7 +381,7 @@ function DetailPage() {
             <div className="band-item">
               <div className="band-label">매매 최고가</div>
               <div className="band-value">{maxSale ? formatPrice(maxSale.dealAmount) : "-"}</div>
-              {maxSale && <div className="band-sub">{maxSale.floor}층, {maxSale.dealDate}</div>}
+              {maxSale && <div className="band-sub">{floorText(maxSale.floor)}, {maxSale.dealDate}</div>}
             </div>
           </div>
 

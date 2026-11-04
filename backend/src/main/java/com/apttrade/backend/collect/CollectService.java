@@ -61,7 +61,9 @@ public class CollectService {
 
         for (SaleItem item : items) {
             // 단지명이나 동 이름이 없는 거래는 어느 단지인지 알 수 없어서 건너뜁니다
-            if (item.aptNm() == null || item.umdNm() == null) {
+            // 계약일, 금액, 면적이 비어 있거나 읽을 수 없는 거래도 DB에 넣을 수 없어서 건너뜁니다
+            if (item.aptNm() == null || item.umdNm() == null
+                    || item.dealDate() == null || item.dealAmount() == null || item.excluArea() == null) {
                 skipped++;
                 continue;
             }
@@ -134,7 +136,9 @@ public class CollectService {
         int skipped = 0;
 
         for (RentItem item : items) {
-            if (item.aptNm() == null || item.umdNm() == null) {
+            // 매매와 같은 이유로, 단지를 알 수 없거나 계약일·면적이 없는 거래는 건너뜁니다
+            if (item.aptNm() == null || item.umdNm() == null
+                    || item.dealDate() == null || item.excluArea() == null) {
                 skipped++;
                 continue;
             }
