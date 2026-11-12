@@ -102,7 +102,7 @@ public class CollectJobService {
         return status();
     }
 
-    // 작업을 멈춰 달라고 부탁합니다. 지금 받고 있는 달까지만 끝내고 멈춥니다
+    // 작업을 멈춰 달라고 부탁합니다. 지금 받고 있는 달까지만 끝내고, 그 구의 신고가와 최근 거래를 계산한 뒤 멈춥니다
     public JobStatus stop() {
         if (running) {
             stopRequested = true;
@@ -160,14 +160,17 @@ public class CollectJobService {
                     }
                 }
 
-                if (stopRequested) {
-                    break;
-                }
-
                 // 새로 받은 게 있을 때만 그 구의 신고가와 최근 거래를 다시 계산합니다
+                // 중간에 멈추는 경우에도 계산은 하고 멈춥니다
+                // 달을 다시 받으면 거래 번호가 바뀌고 신고가 표시도 지워진 채로 들어가서,
+                // 계산을 건너뛰면 다음 수집 때까지 그 구의 지도 가격과 신고가가 비어 보입니다
                 if (collectedHere > 0) {
                     finishRegion(lawdCd);
                     collectedAny = true;
+                }
+
+                if (stopRequested) {
+                    break;
                 }
 
                 regionsDone = regionsDone + 1;
