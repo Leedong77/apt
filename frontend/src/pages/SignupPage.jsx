@@ -9,9 +9,13 @@ function validate(username, password, passwordConfirm) {
   if (!/^[a-zA-Z0-9]{4,20}$/.test(username)) {
     return "아이디는 영문과 숫자로 4~20자여야 합니다.";
   }
-  // 64자까지: 서버가 쓰는 BCrypt는 72바이트 뒤의 글자를 무시해서, 서버와 같은 기준으로 막습니다
   if (password.length < 8 || password.length > 64) {
     return "비밀번호는 8~64자여야 합니다.";
+  }
+  // 서버가 쓰는 BCrypt는 72바이트까지만 받습니다. 한글은 한 글자가 3바이트라 25자만 돼도 넘습니다
+  // TextEncoder: 글자를 실제로 저장되는 바이트로 바꿔서 크기를 잽니다 (서버와 같은 기준)
+  if (new TextEncoder().encode(password).length > 72) {
+    return "비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.";
   }
   if (password !== passwordConfirm) {
     return "비밀번호가 서로 다릅니다.";

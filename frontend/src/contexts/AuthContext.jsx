@@ -40,8 +40,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  // 세션이 끝났을 때: 서버에는 이미 로그인 기록이 없으므로 화면만 로그아웃 상태로 바꿉니다
+  // 오래 가만히 있었거나(2시간) 서버가 다시 켜지면 세션이 사라집니다
+  // 로그인이 필요한 요청이 401로 돌아왔을 때 부릅니다. 안 그러면 화면에는 계속 로그인된 것처럼 보입니다
+  function sessionExpired() {
+    setUser(null);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, checked, login, logout }}>
+    <AuthContext.Provider value={{ user, checked, login, logout, sessionExpired }}>
       {children}
     </AuthContext.Provider>
   );

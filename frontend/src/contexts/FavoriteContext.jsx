@@ -13,14 +13,27 @@ const MAX_FAVORITES = 300;
 // 찜은 서버의 DB(favorite 표)에 저장합니다. 그래서 다른 기기에서 로그인해도 같은 찜 목록이 보입니다
 // (시연용에서는 서버 대신 이 브라우저에 저장합니다. api/demoApi.js)
 export function FavoriteProvider({ children }) {
-  const { user, checked } = useAuth();
+  const { user, checked, sessionExpired } = useAuth();
   const username = user ? user.username : null;
 
+  // 찜 목록을 받아옵니다. 로그인하지 않았으면 서버에 묻지 않고 빈 목록입니다
+  // 401(로그인 필요)이 오면 세션이 끝난 것입니다. 화면을 로그아웃 상태로 바꾸고 빈 목록으로 답합니다
+  // 그러면 관심 단지 화면이 "불러오지 못했습니다" 대신 "로그인 후 이용할 수 있습니다"를 보여줍니다
+  function loadFavorites() {
+    if (!username) {
+      return Promise.resolve([]);
+    }
+    return fetchFavorites().catch((e) => {
+      if (e.status === 401) {
+        sessionExpired();
+        return [];
+      }
+      throw e;
+    });
+  }
+
   // 로그인한 사람이 바뀔 때마다 서버에서 찜 목록을 받아옵니다
-  const { data: loaded, loading, error, retry } = useAsync(
-    () => (username ? fetchFavorites() : Promise.resolve([])),
-    [username]
-  );
+  const { data: loaded, loading, error, retry } = useAsync(loadFavorites, [username]);
 
   // 하트를 누른 결과를 서버의 답을 기다리지 않고 바로 보여주기 위해 따로 들고 있습니다
   // base: 어느 목록을 받아온 뒤에 누른 것인지. 목록을 새로 받아오면(다른 사람으로 로그인 등) 이 값은 더 이상 쓰지 않습니다
@@ -68,9 +81,13 @@ export function FavoriteProvider({ children }) {
         base: prev.base,
         ids: adding ? prev.ids.filter((id) => id !== complexId) : prev.ids.concat(complexId)
       }));
-      alert(e.status === 401
-        ? "로그인이 끝났습니다. 다시 로그인해 주세요."
-        : "관심 단지를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      if (e.status === 401) {
+        // 세션이 끝난 경우: 알려주고, 화면도 로그아웃 상태로 바꿉니다
+        alert("로그인이 끝났습니다. 다시 로그인해 주세요.");
+        sessionExpired();
+      } else {
+        alert("관심 단지를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
     });
   }
 

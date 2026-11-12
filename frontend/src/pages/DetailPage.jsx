@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { fetchComplexDetail } from "../api/tradeApi";
+import { fetchComplexDetail, fetchDataInfo, IS_DEMO } from "../api/tradeApi";
 import { useAsync } from "../hooks/useAsync";
 import { useUnit } from "../contexts/UnitContext";
 import SaleTable from "../components/SaleTable";
@@ -73,6 +73,14 @@ function DetailPage() {
     [complexId]
   );
 
+  // 시연용은 데이터가 파일을 뽑은 날에 멈춰 있어서, 그래프의 끝을 오늘이 아니라 뽑은 날로 잡아야 합니다
+  // 그래서 시연용일 때만 기준일 파일을 읽습니다 (한 번 읽은 파일은 기억해 두므로 다시 받지 않습니다)
+  // 못 읽었으면 오늘을 기준으로 그립니다
+  const { data: dataInfo, loading: infoLoading } = useAsync(
+    () => (IS_DEMO ? fetchDataInfo() : Promise.resolve(null)),
+    []
+  );
+
   // 실패했을 때
   if (error) {
     return (
@@ -82,8 +90,8 @@ function DetailPage() {
     );
   }
 
-  // 아직 받는 중이거나, 받아 둔 게 다른 단지의 것일 때
-  if (loading || (data && data.complex.id !== complexId)) {
+  // 아직 받는 중이거나, 받아 둔 게 다른 단지의 것일 때 (시연용은 기준일도 기다립니다)
+  if (loading || (IS_DEMO && infoLoading) || (data && data.complex.id !== complexId)) {
     return (
       <div className="container">
         <Loading />
@@ -205,7 +213,8 @@ function DetailPage() {
   // ----- 고른 기간 (추이 그래프와 거래량 그래프에 씁니다) -----
 
   // 기간의 끝은 이번 달입니다. 단지마다 "최근 3년"이 같은 뜻이 되도록 오늘을 기준으로 잡습니다
-  const thisMonth = currentMonth();
+  // 시연용은 데이터를 뽑은 달이 끝입니다. 오늘을 기준으로 하면 시간이 지날수록 그래프 오른쪽이 비어 갑니다
+  const thisMonth = dataInfo && dataInfo.exportedAt ? dataInfo.exportedAt.slice(0, 7) : currentMonth();
 
   // 이 평형의 가장 오래된 거래가 있는 달 ("전체"를 골랐을 때의 시작 달)
   let firstTradeMonth = thisMonth;

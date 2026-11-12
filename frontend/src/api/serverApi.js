@@ -4,10 +4,12 @@
 // 서버에 요청해서 답(JSON)을 받아옵니다
 // 서버가 404나 500처럼 "실패"라고 답해도 fetch는 오류를 내지 않습니다
 // 그래서 res.ok로 성공했는지 직접 확인하고, 실패면 오류를 던집니다
+// 실패하면 상태 번호가 담긴 ApiError를 던집니다 (아래 "로그인과 찜"에 있습니다)
+// 찜 목록처럼 로그인이 필요한 요청은 번호가 401이면 "세션이 끝났다"는 뜻이라, 화면이 번호를 보고 구분합니다
 async function getJson(url) {
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error(`서버가 오류를 돌려줬습니다. (${res.status})`);
+    throw new ApiError(res.status);
   }
   return res.json();
 }

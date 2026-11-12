@@ -112,6 +112,10 @@ class AuthAndFavoriteTest {
         mvc.perform(post("/api/auth/signup").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(json("newbie", "short")))
                 .andExpect(status().isBadRequest());
+        // 한글 30자는 글자 수로는 64자 안쪽이지만 90바이트라서 BCrypt가 받지 못합니다
+        mvc.perform(post("/api/auth/signup").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(json("newbie", "가".repeat(30))))
+                .andExpect(status().isBadRequest());
 
         verify(memberMapper, never()).insert(anyString(), anyString());
     }

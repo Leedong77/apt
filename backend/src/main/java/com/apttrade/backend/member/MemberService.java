@@ -1,5 +1,6 @@
 package com.apttrade.backend.member;
 
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -19,10 +20,14 @@ public class MemberService implements UserDetailsService {
     // 아이디: 영문과 숫자만 4~20자 (화면의 회원가입 검사와 같은 규칙)
     private static final Pattern USERNAME = Pattern.compile("[a-zA-Z0-9]{4,20}");
 
-    // 비밀번호 길이. BCrypt는 72바이트까지만 읽어서, 그보다 긴 비밀번호는 뒷부분이 무시됩니다
-    // 그래서 넉넉하지만 72보다는 짧게 64자로 막습니다
+    // 비밀번호 길이 (글자 수)
     private static final int PASSWORD_MIN = 8;
     private static final int PASSWORD_MAX = 64;
+
+    // BCrypt가 읽을 수 있는 최대 크기(바이트). 이보다 긴 비밀번호는 BCrypt가 받지 않습니다
+    // 영문과 숫자는 한 글자가 1바이트라 64자면 넉넉하지만, 한글은 한 글자가 3바이트라 25자만 돼도 넘습니다
+    // 그래서 글자 수와 따로 바이트 수도 확인합니다 (화면의 회원가입 검사와 같은 규칙)
+    private static final int PASSWORD_MAX_BYTES = 72;
 
     private final MemberMapper memberMapper;
     private final PasswordEncoder passwordEncoder;
@@ -40,6 +45,10 @@ public class MemberService implements UserDetailsService {
         if (password == null || password.length() < PASSWORD_MIN || password.length() > PASSWORD_MAX) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "비밀번호는 " + PASSWORD_MIN + "~" + PASSWORD_MAX + "자여야 합니다.");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.");
         }
 
         // 같은 아이디가 있는지 먼저 물어보지 않고 바로 넣습니다
