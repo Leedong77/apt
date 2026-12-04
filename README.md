@@ -13,11 +13,9 @@
 > 그래서 시연 사이트의 로그인·관심 단지는 브라우저에만 저장되고 비밀번호를 확인하지 않습니다.
 > 실제 회원가입·로그인(Spring Security)과 DB 저장은 이 저장소의 서버 코드에 있습니다.
 
-<!-- 화면 사진: 시연 사이트에서 캡처해 docs/images 폴더에 map.png, detail.png, market.png로 넣고 아래 주석을 풀면 됩니다
-![지도 화면](docs/images/map.png)
-![단지 상세](docs/images/detail.png)
-![시장 동향](docs/images/market.png)
--->
+![지도 화면](docs/images/map.jpg)
+![단지 상세 - 매매·전세 추이](docs/images/detail.jpg)
+![시장 동향](docs/images/market.jpg)
 
 ## 주요 기능
 
