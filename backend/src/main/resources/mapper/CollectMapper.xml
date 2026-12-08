@@ -24,13 +24,16 @@
           AND deal_ym = #{dealYm}
     </delete>
 
-    <insert id="insertSale">
+    <!-- 여러 행을 한 문장으로 저장합니다 (호출하는 쪽에서 500건 단위로 나눕니다) -->
+    <insert id="insertSales">
         INSERT INTO apt_sale
         (complex_id, sgg_cd, deal_ym, deal_date, deal_amount, exclu_area,
          floor, apt_dong, dealing_type, canceled, cancel_date)
         VALUES
-            (#{complexId}, #{sggCd}, #{dealYm}, #{dealDate}, #{dealAmount}, #{excluArea},
-             #{floor}, #{aptDong}, #{dealingType}, #{canceled}, #{cancelDate})
+        <foreach collection="rows" item="r" separator=",">
+            (#{r.complexId}, #{sggCd}, #{dealYm}, #{r.item.dealDate}, #{r.item.dealAmount}, #{r.item.excluArea},
+             #{r.item.floor}, #{r.item.aptDong}, #{r.item.dealingType}, #{r.item.canceled}, #{r.item.cancelDate})
+        </foreach>
     </insert>
 
     <update id="resetNewHigh">
@@ -116,13 +119,16 @@
           AND deal_ym = #{dealYm}
     </delete>
 
-    <insert id="insertRent">
+    <insert id="insertRents">
         INSERT INTO apt_rent
         (complex_id, sgg_cd, deal_ym, deal_date, deposit, monthly_rent, exclu_area,
          floor, contract_type, contract_term, use_renewal_right, pre_deposit, pre_monthly_rent)
         VALUES
-            (#{complexId}, #{sggCd}, #{dealYm}, #{dealDate}, #{deposit}, #{monthlyRent}, #{excluArea},
-             #{floor}, #{contractType}, #{contractTerm}, #{useRenewalRight}, #{preDeposit}, #{preMonthlyRent})
+        <foreach collection="rows" item="r" separator=",">
+            (#{r.complexId}, #{sggCd}, #{dealYm}, #{r.item.dealDate}, #{r.item.deposit}, #{r.item.monthlyRent}, #{r.item.excluArea},
+             #{r.item.floor}, #{r.item.contractType}, #{r.item.contractTerm}, #{r.item.useRenewalRight},
+             #{r.item.preDeposit}, #{r.item.preMonthlyRent})
+        </foreach>
     </insert>
 
     <!-- 같은 종류·구·월의 행이 이미 있으면 건수와 시각만 갱신합니다 -->

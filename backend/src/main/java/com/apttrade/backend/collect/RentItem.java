@@ -13,7 +13,7 @@ public record RentItem(
         String aptSeq,           // 국토부 단지 일련번호
         String roadNm,           // 도로명 주소
         LocalDate dealDate,      // 계약일. 비어 있거나 잘못된 날짜면 null
-        int deposit,             // 보증금 (만원)
+        Integer deposit,         // 보증금 (만원). 비어 있으면 null
         int monthlyRent,         // 월세 (만원). 0이면 전세
         BigDecimal excluArea,    // 전용면적 (㎡). 비어 있으면 null
         Integer floor,           // 층

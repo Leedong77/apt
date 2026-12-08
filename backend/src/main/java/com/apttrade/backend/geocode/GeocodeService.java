@@ -3,11 +3,15 @@ package com.apttrade.backend.geocode;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 // 좌표가 없는 단지의 좌표를 카카오 API로 구해서 저장합니다
 @Service
 public class GeocodeService {
+
+    private static final Logger log = LoggerFactory.getLogger(GeocodeService.class);
 
     private static final long PAUSE_MILLIS = 50;
 
@@ -48,6 +52,7 @@ public class GeocodeService {
                 consecutiveErrors = 0;
             } catch (Exception e) {
                 // 네트워크 오류나 카카오 오류: 이 단지는 건너뛰고 다음 단지로 넘어갑니다
+                log.warn("좌표 요청 실패 complexId={} address={}", target.id(), address, e);
                 failed.add(target.aptNm() + " (요청 실패: " + e.getMessage() + ")");
                 consecutiveErrors++;
 
@@ -69,6 +74,7 @@ public class GeocodeService {
             pause();
         }
 
+        log.info("좌표 구하기 대상={} 성공={} 실패={}", targets.size(), updated, failed.size());
         return new GeocodeResult(targets.size(), updated, failed);
     }
 

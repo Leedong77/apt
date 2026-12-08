@@ -83,7 +83,7 @@ public class MolitXmlParser {
                 text(item, "aptSeq"),
                 text(item, "roadnm"),  // 전월세 응답은 태그가 전부 소문자입니다
                 toDealDate(item),
-                deposit == null ? 0 : deposit,
+                deposit,
                 monthlyRent == null ? 0 : monthlyRent,
                 toDecimal(text(item, "excluUseAr")),
                 toInteger(text(item, "floor")),

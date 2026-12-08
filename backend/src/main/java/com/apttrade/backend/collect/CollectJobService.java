@@ -8,6 +8,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,6 +23,8 @@ import jakarta.annotation.PreDestroy;
 // 몇 시간이 걸려서, 시작만 시키고 진행 상황은 따로 조회합니다
 @Service
 public class CollectJobService {
+
+    private static final Logger log = LoggerFactory.getLogger(CollectJobService.class);
 
     private static final DateTimeFormatter YEAR_MONTH = DateTimeFormatter.ofPattern("yyyyMM");
 
@@ -89,6 +93,7 @@ public class CollectJobService {
         consecutiveFailures = 0;
         recentFailures.clear();
 
+        log.info("수집 작업 시작 saleFrom={} rentFrom={}", saleFrom, rentFrom);
         worker.submit(() -> run(saleStart, rentStart));
 
         return status();
@@ -180,9 +185,12 @@ public class CollectJobService {
                 message = "전부 끝났습니다.";
             }
         } catch (Exception e) {
+            log.error("수집 작업이 예상하지 못한 오류로 중단됨", e);
             message = "예상하지 못한 오류로 멈췄습니다: " + e.getMessage();
         } finally {
             running = false;
+            log.info("수집 작업 종료: {} (매매 {}건, 전월세 {}건, 건너뜀 {}회, 실패 {}회)",
+                    message, saleSaved, rentSaved, skipped, failureCount);
         }
     }
 
@@ -194,12 +202,14 @@ public class CollectJobService {
         try {
             collectService.refreshNewHigh(lawdCd);
         } catch (Exception e) {
+            log.warn("신고가 계산 실패 lawdCd={}", lawdCd, e);
             addFailure("신고가 계산 " + lawdCd + ": " + e.getMessage());
         }
 
         try {
             collectService.refreshLatest(lawdCd);
         } catch (Exception e) {
+            log.warn("최근 거래 계산 실패 lawdCd={}", lawdCd, e);
             addFailure("최근 거래 계산 " + lawdCd + ": " + e.getMessage());
         }
     }
@@ -214,6 +224,7 @@ public class CollectJobService {
                         + "곳을 못 구했습니다. POST /api/collect/geocode를 다시 실행하면 목록이 나옵니다.");
             }
         } catch (Exception e) {
+            log.warn("좌표 구하기 실패", e);
             addFailure("좌표 구하기: " + e.getMessage());
         }
     }
@@ -237,6 +248,7 @@ public class CollectJobService {
         } catch (Exception e) {
             failureCount = failureCount + 1;
             consecutiveFailures = consecutiveFailures + 1;
+            log.warn("수집 실패 type={} lawdCd={} dealYmd={} 연속실패={}", tradeType, lawdCd, dealYmd, consecutiveFailures, e);
             addFailure(tradeType + " " + lawdCd + " " + dealYmd + ": " + e.getMessage());
 
             if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -269,6 +281,8 @@ public class CollectJobService {
         try {
             Thread.sleep(PAUSE_MILLIS);
         } catch (InterruptedException e) {
+            // 서버가 종료되는 중입니다. 쉬지 못한 채 다음 요청을 계속 보내지 않도록 작업도 멈춥니다
+            stopRequested = true;
             Thread.currentThread().interrupt();
         }
     }
