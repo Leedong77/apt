@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,8 +23,9 @@ import org.springframework.web.server.ResponseStatusException;
 //   이 설정은 집 컴퓨터의 application-secret.properties에만 적어 둡니다 (GitHub에 올라가지 않는 파일)
 //   그래서 배포한 서버에서는 수집 주소가 아예 존재하지 않고, 누가 불러도 404가 됩니다
 //
-// [GET을 쓰는 이유] 집 컴퓨터에서 관리자가 브라우저 주소창으로 바로 실행하려고 GET으로 열어 두었습니다
-//   외부에 공개되지 않는 관리 도구라서 이 방식을 택했습니다
+// [GET과 POST] DB를 바꾸거나 작업을 시작·중지하는 주소는 POST입니다
+//   GET이면 다른 사이트의 <img> 태그 하나로도 실행되지만, POST는 SecurityConfig의 CSRF 확인을 거칩니다
+//   조회만 하는 preview, check, job(진행 상황)은 GET입니다
 @RestController
 @ConditionalOnProperty(name = "apttrade.admin.enabled", havingValue = "true")
 public class CollectController {
@@ -103,8 +105,8 @@ public class CollectController {
     }
 
     // 한 구의 한 달 치 매매 거래를 받아서 DB에 넣고, 그 구의 신고가와 최근 거래를 다시 계산합니다
-    // 예: /api/collect/sales?lawdCd=11110&dealYmd=202409
-    @GetMapping("/api/collect/sales")
+    // 예: POST /api/collect/sales?lawdCd=11110&dealYmd=202409
+    @PostMapping("/api/collect/sales")
     public CollectResult collectSales(@RequestParam("lawdCd") String lawdCd,
                                       @RequestParam("dealYmd") String dealYmd) {
         checkRegionCode(lawdCd);
@@ -116,8 +118,8 @@ public class CollectController {
     }
 
     // 한 구의 한 달 치 전월세 거래를 받아서 DB에 넣고, 그 구의 최근 거래를 다시 계산합니다
-    // 예: /api/collect/rents?lawdCd=11110&dealYmd=202409
-    @GetMapping("/api/collect/rents")
+    // 예: POST /api/collect/rents?lawdCd=11110&dealYmd=202409
+    @PostMapping("/api/collect/rents")
     public CollectResult collectRents(@RequestParam("lawdCd") String lawdCd,
                                       @RequestParam("dealYmd") String dealYmd) {
         checkRegionCode(lawdCd);
@@ -129,8 +131,8 @@ public class CollectController {
 
     // 모든 구의 단지별 최근 거래 표를 다시 계산합니다. 거래를 새로 받지 않고, 이미 있는 거래로 계산만 합니다
     // 표를 처음 만들었을 때나, 표가 거래와 어긋났을 때 씁니다
-    // 예: /api/collect/latest/refresh
-    @GetMapping("/api/collect/latest/refresh")
+    // 예: POST /api/collect/latest/refresh
+    @PostMapping("/api/collect/latest/refresh")
     public Map<String, Object> refreshLatestAll() {
         List<String> codes = collectService.regionCodes();
         long start = System.currentTimeMillis();
@@ -142,9 +144,9 @@ public class CollectController {
     }
 
     // 한 구의 여러 달 치를 한꺼번에 받아서 DB에 넣습니다 (답이 올 때까지 기다리는 방식)
-    // 예: /api/collect/range?lawdCd=11110&from=202311&to=202610            → 매매와 전월세 둘 다
-    //     /api/collect/range?lawdCd=11110&from=200601&to=201512&type=sale  → 매매만
-    @GetMapping("/api/collect/range")
+    // 예: POST /api/collect/range?lawdCd=11110&from=202311&to=202610            → 매매와 전월세 둘 다
+    //     POST /api/collect/range?lawdCd=11110&from=200601&to=201512&type=sale  → 매매만
+    @PostMapping("/api/collect/range")
     public RangeResult collectRange(@RequestParam("lawdCd") String lawdCd,
                                     @RequestParam("from") String from,
                                     @RequestParam("to") String to,
@@ -159,8 +161,8 @@ public class CollectController {
     }
 
     // 지역 표의 모든 구를 받는 큰 작업을 뒤에서 시작합니다. 답은 바로 돌아옵니다
-    // 예: /api/collect/job/start?saleFrom=200601&rentFrom=202311
-    @GetMapping("/api/collect/job/start")
+    // 예: POST /api/collect/job/start?saleFrom=200601&rentFrom=202311
+    @PostMapping("/api/collect/job/start")
     public JobStatus startJob(@RequestParam(name = "saleFrom", defaultValue = "200601") String saleFrom,
                               @RequestParam(name = "rentFrom", defaultValue = "202311") String rentFrom) {
         checkYearMonth(saleFrom);
@@ -176,8 +178,8 @@ public class CollectController {
     }
 
     // 큰 작업을 멈춥니다. 지금 받고 있는 달까지만 끝내고 멈춥니다
-    // 예: /api/collect/job/stop
-    @GetMapping("/api/collect/job/stop")
+    // 예: POST /api/collect/job/stop
+    @PostMapping("/api/collect/job/stop")
     public JobStatus stopJob() {
         return collectJobService.stop();
     }

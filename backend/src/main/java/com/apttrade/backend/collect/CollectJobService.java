@@ -224,7 +224,7 @@ public class CollectJobService {
             GeocodeResult result = geocodeService.geocodeAll();
             if (!result.failed().isEmpty()) {
                 addFailure("좌표 구하기: " + result.total() + "곳 중 " + result.failed().size()
-                        + "곳을 못 구했습니다. /api/collect/geocode로 목록을 볼 수 있습니다.");
+                        + "곳을 못 구했습니다. POST /api/collect/geocode를 다시 실행하면 목록이 나옵니다.");
             }
         } catch (Exception e) {
             addFailure("좌표 구하기: " + e.getMessage());

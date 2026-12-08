@@ -68,7 +68,7 @@ flowchart LR
 
 - 화면은 항상 `tradeApi.js`만 부릅니다. 이 파일이 실행 방식에 따라 서버에 묻는 창구와 파일을 읽는 창구 중 하나로 연결합니다. 두 창구는 같은 이름, 같은 모양으로 답하기 때문에 화면 코드는 차이를 모릅니다.
 - 서버는 기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `member`, `favorite`)마다 Controller → Service → Mapper로 나눴습니다.
-- 수집·좌표 기능은 관리용이라 설정(`apttrade.admin.enabled=true`)이 있을 때만 만들어집니다. 설정을 켜지 않으면 이 주소는 아예 만들어지지 않습니다.
+- 수집·좌표 기능은 관리용이라 설정(`apttrade.admin.enabled=true`)이 있을 때만 만들어집니다. 설정을 켜지 않으면 이 주소는 아예 만들어지지 않습니다. 켰을 때도 DB를 바꾸는 주소는 POST라서 CSRF 확인을 거칩니다.
 
 ### DB 표
 
@@ -195,6 +195,13 @@ erDiagram
 3. `backend/` 폴더에서 실행합니다.
    ```bash
    ./gradlew bootRun
+   ```
+4. (선택) 데이터를 수집합니다. DB를 바꾸는 수집 주소는 POST이고 CSRF 확인값이 있어야 실행됩니다.
+   ```bash
+   curl -s -c cookie.txt http://localhost:8080/api/auth/me > /dev/null   # XSRF-TOKEN 쿠키 받기
+   TOKEN=$(awk '/XSRF-TOKEN/ {print $7}' cookie.txt)
+   curl -X POST -b cookie.txt -H "X-XSRF-TOKEN: $TOKEN" "http://localhost:8080/api/collect/job/start"
+   curl http://localhost:8080/api/collect/job                            # 진행 상황
    ```
 
 ### 화면 (`frontend/`)
