@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.apttrade.backend.trade.RentRow;
 import com.apttrade.backend.trade.SaleRow;
+import com.apttrade.backend.common.SearchKeyword;
 
 @Service
 public class ComplexService {
@@ -84,7 +85,8 @@ public class ComplexService {
     // 단지명에 지역 이름을 섞어 검색해도 찾습니다 (예: "오포 대성", "분당 자이")
     public List<ComplexInfo> search(String keyword) {
         String word = keyword.trim();
-        if (word.isEmpty()) {
+        // 입력 중에도 호출되는 검색이라, 너무 짧으면 오류 대신 빈 목록을 돌려줍니다
+        if (word.isEmpty() || SearchKeyword.tooShort(word.replaceAll("\\s+", ""))) {
             return List.of();
         }
 
@@ -92,12 +94,12 @@ public class ComplexService {
         List<String> tokens = new ArrayList<>();
         for (String token : word.split("\\s+")) {
             if (!token.isEmpty() && tokens.size() < MAX_TOKENS) {
-                tokens.add(token);
+                tokens.add(SearchKeyword.escapeLike(token));
             }
         }
 
         // 공백을 뺀 검색어. 정렬 순위에 씁니다 ("대성 유니드" → "대성유니드")
-        String compact = word.replaceAll("\\s+", "");
+        String compact = SearchKeyword.escapeLike(word.replaceAll("\\s+", ""));
 
         return complexMapper.searchByName(tokens, compact, MAX_SEARCH);
     }

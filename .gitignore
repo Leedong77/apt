@@ -7,3 +7,4 @@ frontend/.firebase/
 # Claude Code 개인 설정과 개인 작업 메모
 .claude/settings.local.json
 CLAUDE.local.md
+CLAUDE.md

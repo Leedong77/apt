@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.apttrade.backend.common.SearchKeyword;
+
 @RestController
 public class TradeController {
 
@@ -35,6 +37,11 @@ public class TradeController {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), MAX_SIZE);
         String safeKeyword = keyword.trim();
+
+        if (SearchKeyword.tooShort(safeKeyword)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "검색어는 " + SearchKeyword.MIN_LENGTH + "글자 이상 입력하세요.");
+        }
 
         if (safePage > MAX_PAGE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
