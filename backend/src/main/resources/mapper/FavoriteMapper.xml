@@ -3,7 +3,6 @@
 
 <mapper namespace="com.apttrade.backend.favorite.FavoriteMapper">
 
-    <!-- 한 회원이 찜한 단지 번호들. 먼저 찜한 것이 앞에 옵니다 -->
     <select id="findComplexIds" resultType="long">
         SELECT complex_id
         FROM favorite
@@ -15,8 +14,8 @@
         SELECT COUNT(*) FROM apt_complex WHERE id = #{complexId}
     </select>
 
-    <!-- INSERT IGNORE: 같은 회원·단지 짝이 이미 있으면(기본 키가 겹치면) 오류 없이 건너뜁니다 -->
-    <!-- 하트를 두 번 눌러도, 두 탭에서 동시에 눌러도 한 줄만 남습니다 -->
+    <!-- INSERT IGNORE: 같은 회원·단지 조합이 이미 있으면(기본 키 중복) 오류 없이 건너뜁니다 -->
+    <!-- 하트를 두 번 눌러도, 두 탭에서 동시에 눌러도 한 행만 남습니다 -->
     <insert id="insert">
         INSERT IGNORE INTO favorite (member_id, complex_id)
         VALUES (#{memberId}, #{complexId})

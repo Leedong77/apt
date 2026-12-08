@@ -1,18 +1,15 @@
--- 아파트 실거래가 조회 서비스의 표 설계 (MySQL 8.4)
--- 새 컴퓨터나 배포 서버에서 이 파일을 한 번 실행하면 필요한 DB와 표가 전부 만들어집니다.
--- 이미 표가 있는 DB에 다시 실행하면 "이미 있다"는 오류가 납니다.
+-- 아파트 실거래가 조회 서비스 스키마 (MySQL 8.4)
+-- 새 환경에서 한 번 실행하면 DB와 테이블이 전부 만들어집니다.
+-- 이미 테이블이 있는 DB에 다시 실행하면 오류가 납니다.
 
--- DB 만들기. utf8mb4는 한글과 이모지를 모두 담을 수 있는 글자 방식입니다
 CREATE DATABASE IF NOT EXISTS apt_trade
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_0900_ai_ci;
 
 USE apt_trade;
 
--- ----------------------------------------------------------------
--- 1. 단지 표
--- 단지 하나가 한 줄입니다. 거래 표들은 이 표의 id로 단지를 가리킵니다.
--- ----------------------------------------------------------------
+-- 1. 단지 테이블
+-- 단지 하나가 한 행입니다. 거래 테이블은 이 테이블의 id로 단지를 참조합니다.
 CREATE TABLE apt_complex (
   id          BIGINT        NOT NULL AUTO_INCREMENT COMMENT '단지 번호 (화면 주소 /complex/1 의 그 번호)',
   sgg_cd      CHAR(5)       NOT NULL COMMENT '시군구 코드 (예: 11110 = 서울 종로구)',
@@ -26,18 +23,16 @@ CREATE TABLE apt_complex (
   lng         DECIMAL(10,7) NULL     COMMENT '경도',
   created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '이 줄이 만들어진 때',
   PRIMARY KEY (id),
-  -- 같은 구, 같은 동, 같은 지번, 같은 이름이면 같은 단지로 봅니다. 중복으로 들어가지 않게 막습니다
+  -- 구·동·지번·단지명이 같으면 같은 단지로 보고, 중복 저장을 막습니다
   UNIQUE KEY uk_complex (sgg_cd, umd_nm, jibun, apt_nm),
-  -- 지도 범위로 단지를 찾을 때 씁니다
+  -- 지도 범위 조회용
   KEY idx_complex_location (lat, lng),
-  -- 단지명으로 찾을 때 씁니다
+  -- 단지명 검색용
   KEY idx_complex_name (apt_nm)
 ) COMMENT = '아파트 단지';
 
--- ----------------------------------------------------------------
--- 2. 매매 거래 표
--- 거래 한 건이 한 줄입니다.
--- ----------------------------------------------------------------
+-- 2. 매매 거래 테이블
+-- 거래 한 건이 한 행입니다.
 CREATE TABLE apt_sale (
   id            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '거래 번호',
   complex_id    BIGINT       NOT NULL COMMENT '어느 단지의 거래인지 (apt_complex.id)',
@@ -65,10 +60,8 @@ CREATE TABLE apt_sale (
   KEY idx_sale_sgg_ym (sgg_cd, deal_ym)
 ) COMMENT = '아파트 매매 실거래';
 
--- ----------------------------------------------------------------
--- 3. 전월세 거래 표
+-- 3. 전월세 거래 테이블
 -- 월세가 0이면 전세, 0보다 크면 월세입니다.
--- ----------------------------------------------------------------
 CREATE TABLE apt_rent (
   id                BIGINT       NOT NULL AUTO_INCREMENT COMMENT '거래 번호',
   complex_id        BIGINT       NOT NULL COMMENT '어느 단지의 거래인지 (apt_complex.id)',
@@ -97,40 +90,34 @@ CREATE TABLE apt_rent (
   KEY idx_rent_sgg_ym (sgg_cd, deal_ym)
 ) COMMENT = '아파트 전월세 실거래';
 
--- ----------------------------------------------------------------
--- 4. 회원 표
--- 비밀번호는 원래 글자를 저장하지 않고, 되돌릴 수 없게 바꾼 값(해시)만 저장합니다.
--- ----------------------------------------------------------------
+-- 4. 회원 테이블
+-- 비밀번호는 평문이 아니라 해시만 저장합니다.
 CREATE TABLE member (
   id             BIGINT       NOT NULL AUTO_INCREMENT COMMENT '회원 번호',
   username       VARCHAR(20)  NOT NULL COMMENT '아이디',
   password_hash  VARCHAR(100) NOT NULL COMMENT '비밀번호를 되돌릴 수 없게 바꾼 값',
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '가입한 때',
   PRIMARY KEY (id),
-  -- 같은 아이디로 두 번 가입할 수 없게 막습니다
+  -- 같은 아이디로 중복 가입할 수 없게 합니다
   UNIQUE KEY uk_member_username (username)
 ) COMMENT = '회원';
 
--- ----------------------------------------------------------------
--- 5. 찜 표
--- "누가 어느 단지를 찜했는지"가 한 줄입니다.
--- ----------------------------------------------------------------
+-- 5. 찜 테이블
+-- 회원과 단지의 조합이 한 행입니다.
 CREATE TABLE favorite (
   member_id   BIGINT   NOT NULL COMMENT '찜한 회원 (member.id)',
   complex_id  BIGINT   NOT NULL COMMENT '찜한 단지 (apt_complex.id)',
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '찜한 때',
-  -- 회원과 단지의 짝이 곧 이 줄의 이름표입니다. 같은 단지를 두 번 찜할 수 없습니다
+  -- 복합 기본 키(회원, 단지)라서 같은 단지를 두 번 찜할 수 없습니다
   PRIMARY KEY (member_id, complex_id),
-  -- 회원이 탈퇴하면 그 사람의 찜도 같이 지웁니다
+  -- 회원이 탈퇴하면 그 회원의 찜도 함께 삭제합니다
   CONSTRAINT fk_favorite_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
   CONSTRAINT fk_favorite_complex FOREIGN KEY (complex_id) REFERENCES apt_complex (id)
 ) COMMENT = '관심 단지';
 
--- ----------------------------------------------------------------
--- 6. 수집 기록 표
--- 수집기가 "어느 구의 어느 달을 언제 받았는지" 적어 둡니다.
+-- 6. 수집 이력 테이블
+-- 수집기가 어느 구의 어느 달을 언제 받았는지 기록합니다.
 -- 중간에 끊겨도 어디까지 받았는지 알 수 있어서 이어서 받을 수 있습니다.
--- ----------------------------------------------------------------
 CREATE TABLE collect_log (
   id            BIGINT      NOT NULL AUTO_INCREMENT COMMENT '기록 번호',
   trade_type    VARCHAR(10) NOT NULL COMMENT '받은 자료의 종류 (SALE 또는 RENT)',
@@ -139,15 +126,13 @@ CREATE TABLE collect_log (
   row_count     INT         NOT NULL DEFAULT 0 COMMENT '받은 거래 건수',
   collected_at  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '받은 때',
   PRIMARY KEY (id),
-  -- 같은 종류, 같은 구, 같은 달의 기록은 한 줄만 둡니다 (다시 받으면 그 줄을 고칩니다)
+  -- 같은 종류·구·월의 이력은 한 행만 둡니다 (다시 받으면 그 행을 갱신합니다)
   UNIQUE KEY uk_collect (trade_type, sgg_cd, deal_ym)
 ) COMMENT = '수집 기록';
 
--- ----------------------------------------------------------------
--- 7. 지역 표
--- 시군구 코드와 이름의 짝입니다. 수집할 지역을 정하고, 주소를 만들 때 씁니다.
--- 여기에 줄을 추가하면 코드 수정 없이 수집 지역이 늘어납니다.
--- ----------------------------------------------------------------
+-- 7. 지역 테이블
+-- 시군구 코드와 이름의 매핑입니다. 수집 대상 지역을 정하고, 주소를 조합할 때 씁니다.
+-- 여기에 행을 추가하면 코드 수정 없이 수집 지역이 늘어납니다.
 CREATE TABLE region (
   sgg_cd   CHAR(5)     NOT NULL COMMENT '시군구 코드 (예: 11110)',
   sido_nm  VARCHAR(20) NOT NULL COMMENT '시도 이름 (예: 서울)',
@@ -183,8 +168,8 @@ INSERT INTO region (sgg_cd, sido_nm, sgg_nm) VALUES
   ('11710', '서울', '송파구'),
   ('11740', '서울', '강동구');
 
--- 경기도 31개 시·군 (구가 있는 시는 구마다 한 줄, 모두 47곳)
--- 부천시와 화성시는 구가 새로 생긴 곳입니다. 국토교통부가 예전 거래도 새 구 코드로 옮겨 두어 새 코드만 씁니다
+-- 경기도 31개 시·군 (구가 있는 시는 구마다 한 행, 모두 47곳)
+-- 부천시와 화성시는 구가 신설된 곳입니다. 국토교통부가 과거 거래도 새 구 코드로 옮겨 두어 새 코드만 씁니다
 INSERT INTO region (sgg_cd, sido_nm, sgg_nm) VALUES
   ('41111', '경기', '수원시 장안구'),
   ('41113', '경기', '수원시 권선구'),
@@ -233,14 +218,13 @@ INSERT INTO region (sgg_cd, sido_nm, sgg_nm) VALUES
   ('41800', '경기', '연천군'),
   ('41820', '경기', '가평군'),
   ('41830', '경기', '양평군');
--- ----------------------------------------------------------------
--- 8. 단지별 최근 거래 표 (지도를 빨리 그리기 위한 요약)
--- 지도에 단지 300곳이 보이면, 그 단지들의 거래 전체를 매번 줄 세워 최근 거래를 고르면 느립니다.
--- 그래서 "단지·평형별 최근 매매", "단지별 최근 전세·월세"가 어느 거래인지 번호만 미리 적어 둡니다.
--- 거래 내용은 거래 표에 그대로 있고, 여기에는 번호만 있어서 같은 정보를 두 번 들고 있지 않습니다.
--- 수집기가 한 구를 받고 나면 그 구의 줄을 지우고 다시 계산합니다.
--- 거래 번호에 외래 키를 걸지 않습니다: 수집기가 한 달 치 거래를 지우고 다시 넣을 때 막히지 않게 하려는 것입니다.
--- ----------------------------------------------------------------
+
+-- 8. 단지별 최근 거래 테이블 (지도 조회 성능을 위한 요약 테이블)
+-- 지도에 단지 300곳이 보일 때, 그 단지들의 거래 전체를 매번 정렬해서 최근 거래를 고르면 느립니다.
+-- 그래서 "단지·평형별 최근 매매", "단지별 최근 전세·월세"에 해당하는 거래 ID만 미리 저장해 둡니다.
+-- 거래 내용은 거래 테이블에만 있고 여기에는 ID만 있어서, 데이터가 중복되지 않습니다.
+-- 수집기가 한 구를 받고 나면 그 구의 행을 지우고 다시 계산합니다.
+-- 거래 ID에 외래 키를 걸지 않습니다. 수집기가 한 달 치 거래를 지우고 다시 넣을 때 제약에 걸리지 않게 하기 위해서입니다.
 CREATE TABLE apt_latest_sale (
   complex_id  BIGINT   NOT NULL COMMENT '단지 번호 (apt_complex.id)',
   area_group  INT      NOT NULL COMMENT '평형 묶음: 전용면적의 소수점 아래를 버린 값 (예: 84.97 → 84)',

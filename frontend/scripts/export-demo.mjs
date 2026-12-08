@@ -1,25 +1,22 @@
-// 시연용 데이터 뽑기
-// 켜져 있는 서버(localhost:8080)에게 차례로 물어봐서, 받은 답을 public/demo 폴더에 파일로 저장합니다.
-// 이 파일들을 화면과 함께 올려두면, 서버 없이도 화면이 데이터를 보여줄 수 있습니다.
+// 시연용 데이터 내보내기
+// 실행 중인 서버(localhost:8080)의 API를 차례로 호출해서, 응답을 public/demo 폴더에 JSON 파일로 저장합니다.
+// 이 파일들을 프런트엔드와 함께 배포하면 서버 없이도 화면이 데이터를 보여줍니다.
 //
-// 실행: frontend 폴더에서  node scripts/export-demo.mjs   (서버가 켜져 있어야 합니다)
+// 실행: frontend 폴더에서  node scripts/export-demo.mjs   (서버가 실행 중이어야 합니다)
 
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// 데이터를 받아올 서버
 const SERVER = "http://localhost:8080";
 
-// 목록 화면용으로 뽑을 최근 거래: 100건씩 20쪽 = 2,000건
+// 목록 화면용 최근 거래: 100건씩 20페이지 = 2,000건
 const LIST_SIZE = 100;
 const LIST_PAGES = 20;
 
-// 파일을 저장할 폴더: frontend/public/demo
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "..", "public", "demo");
 
-// 서버에 요청해서 답을 받아옵니다
 async function getJson(url) {
   const res = await fetch(SERVER + url);
   if (!res.ok) {
@@ -28,15 +25,14 @@ async function getJson(url) {
   return res.json();
 }
 
-// 받은 답을 파일로 저장합니다. 폴더가 없으면 만듭니다
 async function save(file, data) {
   const full = path.join(OUT, file);
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, JSON.stringify(data));
 }
 
-// 단지 상세 파일에 넣을 매매 거래 한 건: 화면이 쓰는 칸만 남겨서 파일을 작게 만듭니다
-// 값이 false이거나 기본값인 칸은 아예 빼고, 화면은 "없으면 아닌 것"으로 읽습니다
+// 단지 상세 파일의 매매 거래 한 건: 화면이 쓰는 필드만 남겨 파일 크기를 줄입니다
+// 값이 false이거나 기본값인 필드는 생략하고, 화면은 없으면 false로 읽습니다
 function slimSale(t) {
   const row = { id: t.id, dealDate: t.dealDate, dealAmount: t.dealAmount, excluArea: t.excluArea, floor: t.floor };
   if (t.dealingType === "직거래") row.dealingType = t.dealingType;
@@ -45,7 +41,6 @@ function slimSale(t) {
   return row;
 }
 
-// 단지 상세 파일에 넣을 전월세 거래 한 건
 function slimRent(t) {
   const row = { id: t.id, dealDate: t.dealDate, deposit: t.deposit, monthlyRent: t.monthlyRent, excluArea: t.excluArea, floor: t.floor };
   if (t.contractType) row.contractType = t.contractType;
@@ -55,7 +50,7 @@ function slimRent(t) {
 async function main() {
   const startedAt = Date.now();
 
-  // 예전에 뽑아둔 파일이 있으면 지우고 새로 시작합니다
+  // 이전에 내보낸 파일이 있으면 지우고 새로 시작합니다
   await rm(OUT, { recursive: true, force: true });
 
   // 1) 지역 목록
@@ -63,7 +58,7 @@ async function main() {
   await save("regions.json", regions);
   console.log(`지역 ${regions.length}곳`);
 
-  // 2) 기준일. 시연용이라는 표시와 뽑은 날짜를 같이 적어 둡니다
+  // 2) 기준일. 시연용 표시와 내보낸 날짜를 함께 기록합니다
   const dataInfo = await getJson("/api/data-info");
   await save("data-info.json", {
     latestDealDate: dataInfo.latestDealDate,
@@ -72,8 +67,8 @@ async function main() {
     exportedAt: new Date().toISOString().slice(0, 10)
   });
 
-  // 3) 구마다: 단지 요약, 시장 동향, 그리고 단지마다 상세 파일
-  const index = [];  // 검색에 쓸 "모든 단지의 이름과 위치"
+  // 3) 구마다: 단지 요약, 시장 동향, 단지별 상세 파일
+  const index = [];  // 검색용: 전체 단지의 이름과 좌표
   let complexCount = 0;
 
   for (const region of regions) {
@@ -99,7 +94,7 @@ async function main() {
     console.log(`${region.sidoName} ${region.sggName}: 단지 ${summaries.length}곳 (누적 ${complexCount}곳)`);
   }
 
-  // 4) 검색용 단지 목록
+  // 4) 검색용 단지 인덱스
   await save("complexes-index.json", index);
 
   // 5) 목록 화면용 최근 거래

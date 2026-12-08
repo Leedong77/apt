@@ -6,10 +6,10 @@ import { Loading, LoadError } from "../components/StatusMessage";
 import { formatShortPrice } from "../utils/format";
 import "./MarketPage.css";
 
-// 처음 들어왔을 때 보여줄 지역 (강남구)
+// 기본 지역 (강남구)
 const DEFAULT_REGION = "11680";
 
-// 그래프에서 연하게 칠할 최근 달 수. 신고가 덜 끝나 실제보다 적게 나오는 달들입니다
+// 그래프에서 연하게 칠할 최근 개월 수. 신고가 아직 다 들어오지 않아 실제보다 적게 집계되는 달입니다
 const PENDING_MONTHS = 2;
 
 // 전세가율이 이 값 이상이면 빨간색으로 표시합니다 (보증금을 돌려받기 어려워질 수 있는 수준)
@@ -33,7 +33,7 @@ function groupBySido(regions) {
   return groups;
 }
 
-// "2026-06"과 "2026-08"을 "6~8월"로 만듭니다. 해가 다르면 "2025년 12월~2026년 2월"
+// ("2026-06", "2026-08") → "6~8월". 해가 다르면 "2025년 12월~2026년 2월"
 function periodText(from, to) {
   const [fy, fm] = from.split("-").map(Number);
   const [ty, tm] = to.split("-").map(Number);
@@ -43,7 +43,6 @@ function periodText(from, to) {
   return `${fy}년 ${fm}월~${ty}년 ${tm}월`;
 }
 
-// 작년보다 늘었는지 줄었는지를 말로 만듭니다
 function changeText(recent, prev) {
   if (prev === 0) {
     return null;
@@ -54,18 +53,18 @@ function changeText(recent, prev) {
   return "같은 수준입니다";
 }
 
-// "202409"를 그래프 아래 글자 "24.9"로 만듭니다
+// "202409" → 가로축 라벨 "24.9"
 function shortMonth(ym) {
   return `${ym.slice(2, 4)}.${Number(ym.slice(4, 6))}`;
 }
 
-// "2026-10-02"를 "10.2"로 만듭니다
+// "2026-10-02" → "10.2"
 function shortDate(date) {
   const [, m, d] = date.split("-").map(Number);
   return `${m}.${d}`;
 }
 
-// 직전 최고가가 언제였는지 짧게 적습니다
+// 직전 최고가 시점을 짧게 표시합니다
 // 같은 해면 "7월", 다른 해면 "2013년". 오래전일수록 상승률이 크게 나오는 이유를 보여줍니다
 function prevHighText(prevDate, dealDate) {
   const [py, pm] = prevDate.split("-").map(Number);
@@ -73,7 +72,6 @@ function prevHighText(prevDate, dealDate) {
   return py === dy ? `${pm}월` : `${py}년`;
 }
 
-// 그래프 말풍선
 function VolumeTooltip({ active, payload }) {
   if (!active || !payload || payload.length === 0) {
     return null;
@@ -87,16 +85,15 @@ function VolumeTooltip({ active, payload }) {
   );
 }
 
-// 시장 동향 화면
 function MarketPage() {
-  // 고른 지역은 주소(/market?region=41135)에 담아 둡니다. 새로고침하거나 주소를 보내도 같은 지역이 열립니다
+  // 선택한 지역은 URL(/market?region=41135)에 둡니다. 새로고침하거나 링크를 공유해도 같은 지역이 열립니다
   const [params, setParams] = useSearchParams();
   const region = params.get("region") || DEFAULT_REGION;
 
   const { data: regions } = useAsync(fetchRegions, []);
   const { data, error, retry } = useAsync(() => fetchMarket(region), [region]);
 
-  // 받아 둔 답이 지금 고른 지역의 것인지 확인합니다
+  // 받아 둔 응답이 현재 선택한 지역의 것인지 확인합니다
   const fresh = data !== null && data.sggCd === region;
 
   function changeRegion(e) {
@@ -129,11 +126,10 @@ function MarketPage() {
   );
 }
 
-// 받은 숫자로 화면을 그립니다
 function MarketBody({ data }) {
   const change = changeText(data.recentSales, data.prevYearSales);
 
-  // 그래프용 데이터: 마지막 두 달은 "신고 진행 중"으로 표시합니다
+  // 그래프 데이터: 마지막 두 달은 "신고 진행 중"으로 표시합니다
   const chart = data.monthly.map((m, index) => ({
     ...m,
     label: shortMonth(m.dealYm),
@@ -142,14 +138,13 @@ function MarketBody({ data }) {
 
   return (
     <>
-      {/* 한 줄 요약: 숫자 상자를 늘어놓지 않고, 사람이 브리핑하듯 한 문장으로 */}
+      {/* 한 줄 요약: 숫자 카드를 나열하지 않고 한 문장으로 보여줍니다 */}
       <p className="market-summary">
         {periodText(data.periodFrom, data.periodTo)} 매매 <b>{data.recentSales.toLocaleString()}건</b>
         {change && <>, 작년 같은 기간보다 <b>{change}</b></>}.
         {" "}최근 3개월 신고가는 <b>{data.recentNewHighs.toLocaleString()}건</b>입니다.
       </p>
 
-      {/* 월별 거래량 */}
       <section className="market-card">
         <div className="market-card-title">
           월별 매매 거래량 <span>최근 3년</span>
@@ -174,7 +169,6 @@ function MarketBody({ data }) {
       </section>
 
       <div className="market-two">
-        {/* 최근 신고가 */}
         <section className="market-card">
           <div className="market-card-title">
             최근 신고가 <span>최근 3개월</span>
@@ -187,14 +181,13 @@ function MarketBody({ data }) {
                 const rise = Math.round(((t.dealAmount - t.prevHigh) / t.prevHigh) * 100);
                 return (
                   <li key={`${t.complexId}-${t.area}-${t.dealDate}-${index}`} className="market-row">
-                    {/* 왼쪽: 단지명, 그 아래 면적과 날짜. 이름이 길면 줄을 바꿔서 오른쪽 숫자와 겹치지 않습니다 */}
+                    {/* 왼쪽: 단지명, 그 아래 면적과 날짜. 이름이 길면 줄바꿈되어 오른쪽 숫자와 겹치지 않습니다 */}
                     <div className="market-left">
                       <Link to={`/complex/${t.complexId}`} className="market-name">{t.aptName}</Link>
                       <div className="market-sub">
                         {t.area}㎡ · {shortDate(t.dealDate)} 계약 · 직전 최고 {prevHighText(t.prevHighDate, t.dealDate)}
                       </div>
                     </div>
-                    {/* 오른쪽: 금액과 상승률 */}
                     <div className="market-right">
                       {formatShortPrice(t.dealAmount)}
                       {rise > 0 && <span className="market-up">+{rise}%</span>}
@@ -207,7 +200,6 @@ function MarketBody({ data }) {
           <p className="market-note">퍼센트는 같은 평형의 직전 최고가 대비입니다. 직전 최고가가 오래전일수록 크게 나옵니다.</p>
         </section>
 
-        {/* 전세가율 높은 단지 */}
         <section className="market-card">
           <div className="market-card-title">
             전세가율 높은 단지 <span>같은 평형, 최근 6개월</span>
@@ -228,7 +220,7 @@ function MarketBody({ data }) {
                       </div>
                     </div>
                     <div className="market-right">
-                      {/* 막대는 넓은 화면에서만 보입니다 (폰에서는 숫자만) */}
+                      {/* 막대는 넓은 화면에서만 보입니다 (모바일에서는 숫자만) */}
                       <span className="ratio-bar">
                         <i className={warn ? "warn" : ""} style={{ width: `${Math.min(ratio, 100)}%` }}></i>
                       </span>

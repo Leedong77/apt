@@ -1,4 +1,3 @@
-// 용어 설명 모음. 물음표 도움말이 여기서 문구를 가져갑니다.
 export const GLOSSARY = {
   area: {
     title: "전용면적",

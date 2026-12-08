@@ -17,8 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.apttrade.backend.geocode.GeocodeService;
 
-// 관리용 수집 주소가 켜져 있을 때(apttrade.admin.enabled=true), DB를 바꾸는 주소는 POST와 CSRF 확인을 거쳐야 실행된다
-// 실제 수집이 돌지 않도록 서비스는 Mockito로 바꿔 끼운다
+// 관리용 수집 API가 켜져 있을 때(apttrade.admin.enabled=true), DB를 변경하는 API는 POST와 CSRF 검증을 거쳐야 실행된다
+// 실제 수집이 돌지 않도록 서비스는 mock으로 대체한다
 @SpringBootTest(properties = "apttrade.admin.enabled=true")
 @AutoConfigureMockMvc
 class CollectControllerTest {

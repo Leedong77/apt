@@ -5,10 +5,8 @@ import { toPyeong } from "../utils/area";
 import { saleFlags } from "../utils/flags";
 import Flags from "./Flags";
 
-// 매매 거래 목록 표
-// trades: 거래 배열, showComplex: 단지명·지역 칸을 보여줄지 (안 넘기면 보여줌)
 function SaleTable({ trades, showComplex = true }) {
-  const { unit } = useUnit();  // 지금 고른 면적 단위
+  const { unit } = useUnit();
 
   return (
     <table>
@@ -29,10 +27,9 @@ function SaleTable({ trades, showComplex = true }) {
           <tr key={t.id} className={t.canceled ? "canceled" : ""}>
             <td>{t.dealDate}</td>
             {showComplex && (
-              // 단지 상세로 가는 주소는 이름이 아니라 단지 번호로 만듭니다
               <td><Link to={`/complex/${t.complexId}`}>{t.aptName}</Link></td>
             )}
-            {/* umdName에는 서버가 구 이름을 붙여서 보내줍니다 (예: 성남시 분당구 정자동) */}
+            {/* umdName은 서버가 구 이름을 붙여서 보냅니다 (예: 성남시 분당구 정자동) */}
             {showComplex && <td>{t.umdName}</td>}
             <td>{unit === "pyeong" ? toPyeong(t.excluArea) : t.excluArea}</td>
             <td>{t.floor}</td>

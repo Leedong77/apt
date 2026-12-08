@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { signup, IS_DEMO } from "../api/tradeApi";
 import "./Auth.css";
 
-// 입력값을 검사해서, 문제가 있으면 안내 문구를, 없으면 빈 글자를 돌려줍니다
 function validate(username, password, passwordConfirm) {
   // 영문과 숫자만, 4~20자
   if (!/^[a-zA-Z0-9]{4,20}$/.test(username)) {
@@ -12,8 +11,8 @@ function validate(username, password, passwordConfirm) {
   if (password.length < 8 || password.length > 64) {
     return "비밀번호는 8~64자여야 합니다.";
   }
-  // 서버가 쓰는 BCrypt는 72바이트까지만 받습니다. 한글은 한 글자가 3바이트라 25자만 돼도 넘습니다
-  // TextEncoder: 글자를 실제로 저장되는 바이트로 바꿔서 크기를 잽니다 (서버와 같은 기준)
+  // BCrypt는 72바이트까지만 받습니다. 한글은 한 글자가 3바이트라 25자만 돼도 넘습니다
+  // 서버와 같은 기준으로 UTF-8 바이트 길이를 잽니다
   if (new TextEncoder().encode(password).length > 72) {
     return "비밀번호가 너무 깁니다. 한글은 24자까지 쓸 수 있습니다.";
   }
@@ -23,28 +22,27 @@ function validate(username, password, passwordConfirm) {
   return "";
 }
 
-// 회원가입 화면
 function SignupPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [showPassword, setShowPassword] = useState(false);  // 비밀번호를 글자로 보여줄지
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [sending, setSending] = useState(false);  // 서버의 답을 기다리는 중인지 (버튼을 두 번 누르지 않게)
+  const [sending, setSending] = useState(false);  // 중복 제출 방지
 
   const navigate = useNavigate();
 
   async function handleSubmit(e) {
     e.preventDefault();
 
-    // 서버도 같은 검사를 하지만, 먼저 화면에서 걸러서 바로 안내합니다
+    // 서버도 같은 검증을 하지만, 화면에서 먼저 걸러서 바로 안내합니다
     const message = validate(username, password, passwordConfirm);
     if (message !== "") {
       setError(message);
       return;
     }
 
-    // 서버에 가입 정보를 보냅니다. 비밀번호는 서버가 BCrypt로 바꿔서 저장합니다
+    // 비밀번호는 서버가 BCrypt로 해시해서 저장합니다
     setSending(true);
     setError("");
     try {
@@ -62,7 +60,6 @@ function SignupPage() {
       return;
     }
 
-    // 로그인 화면으로 이동하면서 안내 문구를 같이 넘깁니다
     navigate("/login", { state: { message: "가입이 완료됐습니다. 로그인해 주세요." } });
   }
 
@@ -100,13 +97,12 @@ function SignupPage() {
             />
           </label>
 
-          {/* 입력하기 전에 조건이 먼저 보이게 합니다 */}
           <div className="auth-rules">
             <strong>가입 조건</strong>
             아이디는 영문과 숫자로 4~20자, 비밀번호는 8~64자여야 합니다.
           </div>
 
-          {/* 시연용에는 서버가 없어서 진짜 회원 확인을 하지 않습니다. 오해하지 않게 알려줍니다 */}
+          {/* 시연용은 실제 인증을 하지 않으므로 오해하지 않도록 안내합니다 */}
           {IS_DEMO && (
             <p className="auth-rules">
               시연용 화면이라 가입 정보를 저장하지 않고, 관심 단지는 이 브라우저에만 저장됩니다.

@@ -1,10 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { calcJeonseRatio } from "./calc";
 
-// 전세가율 계산: 같은 평형의 최근 전세 ÷ 최근 매매 × 100
 describe("calcJeonseRatio", () => {
   it("같은 평형의 매매를 찾아 비율과 두 거래의 날짜 차이를 계산한다", () => {
-    // 매매는 최신순: 59㎡가 더 최근이지만, 전세가 84㎡라서 84㎡ 매매와 비교해야 합니다
+    // 최신 매매는 59㎡지만, 전세가 84㎡이므로 84㎡ 매매와 비교해야 합니다
     const sales = [
       { excluArea: 59.9, dealAmount: 80000, dealDate: "2026-09-01" },
       { excluArea: 84.9, dealAmount: 100000, dealDate: "2026-08-01" }

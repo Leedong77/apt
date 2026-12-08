@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { calcFee, monthlyRentBase } from "./fee";
 
-// 주택 중개보수 상한 (금액은 만원으로 넣고, 보수는 원으로 나옵니다)
+// 금액은 만원으로 넣고, 보수는 원으로 나옵니다
 describe("매매 중개보수", () => {
   it("5천만 원 미만: 0.6%", () => {
     expect(calcFee("sale", 3000).fee).toBe(180000);

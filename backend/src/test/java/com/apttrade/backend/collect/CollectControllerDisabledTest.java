@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
-// 설정을 켜지 않은 서버(배포 환경)에는 수집 주소가 아예 없다
+// apttrade.admin.enabled를 켜지 않은 서버(배포 환경)에는 수집 API가 등록되지 않는다
 @SpringBootTest(properties = "apttrade.admin.enabled=false")
 @AutoConfigureMockMvc
 class CollectControllerDisabledTest {

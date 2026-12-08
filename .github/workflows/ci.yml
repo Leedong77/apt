@@ -1,5 +1,4 @@
-# 코드를 올리거나 PR을 열 때마다 GitHub가 서버와 화면 테스트를 자동으로 돌립니다
-# 실패하면 GitHub의 Actions 탭과 커밋 옆에 빨간 X가 표시됩니다
+# main 브랜치 push와 PR마다 백엔드·프런트엔드 테스트를 실행합니다
 name: CI
 
 on:
@@ -21,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      # DB와 비밀 파일(application-secret.properties) 없이도 돌도록 만들어 두었습니다
+      # DB와 application-secret.properties 없이도 실행되도록 구성했습니다
       - run: ./gradlew test
 
   frontend:

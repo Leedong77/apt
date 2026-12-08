@@ -1,4 +1,4 @@
-/* 위쪽 메뉴: 짙은 남색 띠 */
+/* 헤더: 짙은 남색 띠 */
 .site-header {
   display: flex;
   align-items: center;
@@ -9,7 +9,7 @@
 }
 .site-header .logo { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
 .site-header .logo:hover { text-decoration: none; }
-/* 로고 그림과 같은 주황색으로 "집?"을 강조합니다 */
+/* 로고 이미지와 같은 주황색으로 "집?"을 강조합니다 */
 .site-header .logo-accent { color: #f39a2b; }
 .site-header nav { display: flex; gap: 4px; height: 100%; }
 .site-header nav a {
@@ -19,15 +19,14 @@
   color: #8a9ab3;
 }
 .site-header nav a:hover { color: #fff; text-decoration: none; }
-/* 지금 보고 있는 화면의 메뉴: 밑줄 없이, 흰 굵은 글씨로만 나머지(흐린 글씨)와 구분합니다 */
+/* 현재 페이지의 메뉴: 밑줄 없이 흰 굵은 글씨로만 구분합니다 */
 .site-header nav a.active { color: #fff; font-weight: 700; }
 
-/* 메뉴 오른쪽 끝: 로그인 영역 */
 .site-header .auth { display: flex; align-items: center; gap: 14px; margin-left: auto; color: #fff; font-size: 14px; }
 .site-header .auth a { color: #aebace; }
 .site-header .auth a:hover { color: #fff; text-decoration: none; }
 .site-header .auth a.active { color: #fff; font-weight: 600; }
-/* 로그아웃: 로그인·회원가입처럼 글자 링크 모양으로 가볍게 둡니다 */
+/* 로그아웃: 로그인·회원가입처럼 텍스트 링크 모양으로 둡니다 */
 .site-header .auth button {
   padding: 0;
   background: transparent;
@@ -39,7 +38,6 @@
 }
 .site-header .auth button:hover { color: #fff; }
 
-/* 아래쪽 안내 */
 .site-footer {
   margin: 56px 0 28px;
   padding: 16px 24px 0;
@@ -50,14 +48,14 @@
 }
 /* ===== 좁은 화면(760px 이하) ===== */
 @media (max-width: 760px) {
-  /* 메뉴를 두 줄로: 윗줄에 로고와 로그인, 아랫줄에 메뉴 */
+  /* 두 줄로: 윗줄에 로고와 로그인, 아랫줄에 메뉴 */
   .site-header { flex-wrap: wrap; gap: 0 16px; height: auto; padding: 8px 16px 0; }
   .site-header .logo { padding: 6px 0; }
   .site-header .auth { padding: 6px 0; }
-  /* 메뉴가 화면보다 길면 옆으로 밀어서 봅니다 */
+  /* 메뉴가 화면보다 길면 가로 스크롤로 봅니다 */
   .site-header nav { order: 3; width: 100%; height: 44px; overflow-x: auto; }
   .site-header nav a { padding: 0 10px; white-space: nowrap; }
 }
-/* 예시 데이터로 동작 중임을 알리는 표시 */
+/* 시연용임을 알리는 배지 */
 .sample-badge { padding: 2px 9px; color: #ffd98a; font-size: 12px; white-space: nowrap; border: 1px solid #8a7440; border-radius: 999px; }
 .sample-notice { display: block; margin-bottom: 4px; color: var(--ink); }

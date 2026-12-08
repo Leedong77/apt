@@ -5,14 +5,13 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-// 좌표가 없는 단지들의 좌표를 구해서 채웁니다
+// 좌표가 없는 단지의 좌표를 카카오 API로 구해서 저장합니다
 @Service
 public class GeocodeService {
 
-    // 요청 사이에 쉬는 시간(밀리초)
     private static final long PAUSE_MILLIS = 50;
 
-    // 카카오 요청이 연달아 이만큼 실패하면 멈춥니다. 키 문제나 카카오 장애일 가능성이 높아서, 계속 보내 봐야 소용이 없습니다
+    // 카카오 요청이 연속으로 이만큼 실패하면 중단합니다. 키 문제나 카카오 장애일 가능성이 높아서, 계속 보내도 소용이 없습니다
     private static final int MAX_CONSECUTIVE_ERRORS = 5;
 
     private final GeocodeMapper geocodeMapper;
@@ -23,9 +22,8 @@ public class GeocodeService {
         this.kakaoGeocoder = kakaoGeocoder;
     }
 
-    // 좌표가 없는 단지를 전부 돌면서 좌표를 채웁니다
-    // 실패한 단지는 기록만 하고 넘어갑니다. 오류를 밖으로 던지지 않아서, 이걸 부른 수집 작업이 멈추지 않습니다
-    // 못 채운 단지는 좌표가 비어 있으니, 나중에 다시 부르면 그 단지들만 다시 시도합니다
+    // 실패한 단지는 기록만 하고 넘어갑니다. 예외를 밖으로 던지지 않아서, 이 메서드를 호출한 수집 작업이 멈추지 않습니다
+    // 실패한 단지는 좌표가 비어 있으므로, 다시 호출하면 그 단지만 다시 시도합니다
     public GeocodeResult geocodeAll() {
         List<GeocodeTarget> targets = geocodeMapper.findWithoutCoord();
 
@@ -34,8 +32,8 @@ public class GeocodeService {
         List<String> failed = new ArrayList<>();
 
         for (GeocodeTarget target : targets) {
-            // 지번이 없으면 "숭인동"까지만 물어보게 되어 동네 한가운데 좌표가 나옵니다
-            // 틀린 위치에 단지를 찍느니 좌표 없이 두는 편이 낫습니다
+            // 지번이 없으면 "숭인동"까지만 조회하게 되어 동 중심 좌표가 나옵니다
+            // 틀린 위치에 단지를 표시하느니 좌표 없이 두는 편이 낫습니다
             if (target.jibun() == null || target.jibun().isBlank()) {
                 failed.add(target.aptNm() + " (지번 없음)");
                 continue;
@@ -49,7 +47,7 @@ public class GeocodeService {
                 coord = kakaoGeocoder.find(address);
                 consecutiveErrors = 0;
             } catch (Exception e) {
-                // 네트워크 오류나 카카오 오류: 이 단지는 건너뛰고 다음 단지로 갑니다
+                // 네트워크 오류나 카카오 오류: 이 단지는 건너뛰고 다음 단지로 넘어갑니다
                 failed.add(target.aptNm() + " (요청 실패: " + e.getMessage() + ")");
                 consecutiveErrors++;
 
@@ -74,7 +72,6 @@ public class GeocodeService {
         return new GeocodeResult(targets.size(), updated, failed);
     }
 
-    // 잠깐 쉽니다
     private void pause() {
         try {
             Thread.sleep(PAUSE_MILLIS);
