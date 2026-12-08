@@ -14,11 +14,20 @@
         SELECT COUNT(*) FROM apt_complex WHERE id = #{complexId}
     </select>
 
+    <select id="exists" resultType="int">
+        SELECT COUNT(*) FROM favorite
+        WHERE member_id = #{memberId}
+          AND complex_id = #{complexId}
+    </select>
+
     <!-- INSERT IGNORE: 같은 회원·단지 조합이 이미 있으면(기본 키 중복) 오류 없이 건너뜁니다 -->
     <!-- 하트를 두 번 눌러도, 두 탭에서 동시에 눌러도 한 행만 남습니다 -->
-    <insert id="insert">
+    <!-- 개수 확인과 INSERT를 한 문장으로 합니다. 따로 하면 동시에 들어온 두 요청이 둘 다 "아직 한도 아래"로 보고 한도를 넘깁니다 -->
+    <insert id="insertIfUnderLimit">
         INSERT IGNORE INTO favorite (member_id, complex_id)
-        VALUES (#{memberId}, #{complexId})
+        SELECT #{memberId}, #{complexId}
+        FROM DUAL
+        WHERE (SELECT COUNT(*) FROM favorite WHERE member_id = #{memberId}) &lt; #{max}
     </insert>
 
     <delete id="delete">

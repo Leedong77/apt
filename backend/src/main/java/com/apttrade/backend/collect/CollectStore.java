@@ -2,8 +2,10 @@ package com.apttrade.backend.collect;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,10 @@ public class CollectStore {
     // 전부 받은 뒤에 CollectService.refreshNewHigh를 한 번 호출합니다
     @Transactional
     public CollectResult replaceSales(String lawdCd, String dealYmd, List<SaleItem> items) {
+        // 이미 받았던 달이면, 지우기 전에 그 달에 거래가 있던 단지를 기억해 둡니다 (아래 [최근 거래 맞추기] 참고)
+        Set<Long> touched = new HashSet<>(collectMapper.findSaleComplexIds(lawdCd, dealYmd));
+        boolean recollect = !touched.isEmpty();
+
         // 그 구·그 달의 기존 거래를 삭제합니다. 같은 달을 다시 받아도 중복되지 않습니다
         collectMapper.deleteSales(lawdCd, dealYmd);
 
@@ -53,6 +59,18 @@ public class CollectStore {
             collectMapper.insertSales(lawdCd, dealYmd, rows.subList(from, Math.min(from + BATCH_SIZE, rows.size())));
         }
 
+        // [최근 거래 맞추기] 달을 다시 받으면 거래 ID가 새로 매겨져서, apt_latest_sale이 지워진 ID를 가리키게 됩니다.
+        // 그대로 커밋하면 구 전체 재계산(refreshLatest)이 끝날 때까지 그 단지 가격이 지도에서 빠지므로,
+        // 이 달에 거래가 있던 단지와 새로 들어온 단지의 최근 거래를 같은 트랜잭션에서 다시 계산합니다.
+        // 처음 받는 달에는 하지 않습니다. 전체 수집 때 매달 반복하면 느리고, 구 단위 재계산이 뒤따릅니다
+        if (recollect) {
+            rows.forEach(row -> touched.add(row.complexId()));
+            for (List<Long> ids : chunks(touched)) {
+                collectMapper.deleteLatestSalesOf(ids);
+                collectMapper.insertLatestSalesOf(ids);
+            }
+        }
+
         collectMapper.saveCollectLog("SALE", lawdCd, dealYmd, rows.size());
 
         return new CollectResult("SALE", lawdCd, dealYmd, items.size(), rows.size(), skipped);
@@ -61,6 +79,9 @@ public class CollectStore {
     // 흐름은 매매와 같습니다
     @Transactional
     public CollectResult replaceRents(String lawdCd, String dealYmd, List<RentItem> items) {
+        Set<Long> touched = new HashSet<>(collectMapper.findRentComplexIds(lawdCd, dealYmd));
+        boolean recollect = !touched.isEmpty();
+
         collectMapper.deleteRents(lawdCd, dealYmd);
 
         Map<String, Long> complexIds = new HashMap<>();
@@ -84,9 +105,27 @@ public class CollectStore {
             collectMapper.insertRents(lawdCd, dealYmd, rows.subList(from, Math.min(from + BATCH_SIZE, rows.size())));
         }
 
+        if (recollect) {
+            rows.forEach(row -> touched.add(row.complexId()));
+            for (List<Long> ids : chunks(touched)) {
+                collectMapper.deleteLatestRentsOf(ids);
+                collectMapper.insertLatestRentsOf(ids);
+            }
+        }
+
         collectMapper.saveCollectLog("RENT", lawdCd, dealYmd, rows.size());
 
         return new CollectResult("RENT", lawdCd, dealYmd, items.size(), rows.size(), skipped);
+    }
+
+    // IN 목록이 너무 길어지지 않게 나눕니다
+    private List<List<Long>> chunks(Set<Long> ids) {
+        List<Long> all = new ArrayList<>(ids);
+        List<List<Long>> out = new ArrayList<>();
+        for (int from = 0; from < all.size(); from += BATCH_SIZE) {
+            out.add(all.subList(from, Math.min(from + BATCH_SIZE, all.size())));
+        }
+        return out;
     }
 
     // 응답의 시군구 코드가 비어 있으면 요청한 코드를 씁니다.

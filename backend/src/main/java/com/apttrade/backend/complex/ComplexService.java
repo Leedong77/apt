@@ -118,7 +118,7 @@ public class ComplexService {
             latest = rentDate;
         }
 
-        return new DataInfo(latest, false);
+        return new DataInfo(latest);
     }
 
     // 단지별로 최근 매매·전세·월세와 전세가율을 붙입니다

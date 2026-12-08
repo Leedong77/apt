@@ -30,16 +30,18 @@ public class FavoriteService {
         }
 
         // 이미 찜한 단지는 개수 제한과 상관없이 그대로 둡니다
-        List<Long> current = favoriteMapper.findComplexIds(memberId);
-        if (current.contains(complexId)) {
+        if (favoriteMapper.exists(memberId, complexId) > 0) {
             return;
         }
-        if (current.size() >= MAX_FAVORITES) {
+
+        // 개수 확인과 저장을 SQL 한 문장으로 합니다 (조회 후 저장하면 동시 요청이 한도를 넘길 수 있음)
+        int inserted = favoriteMapper.insertIfUnderLimit(memberId, complexId, MAX_FAVORITES);
+
+        // 0이면 한도에 걸렸거나, 그 사이 다른 요청이 같은 단지를 먼저 찜한 것입니다
+        if (inserted == 0 && favoriteMapper.exists(memberId, complexId) == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "관심 단지는 " + MAX_FAVORITES + "곳까지 추가할 수 있습니다.");
         }
-
-        favoriteMapper.insert(memberId, complexId);
     }
 
     // 찜하지 않은 단지여도 오류 없이 넘어갑니다

@@ -30,6 +30,7 @@ import com.apttrade.backend.collect.MolitApiClient;
 import com.apttrade.backend.collect.RentItem;
 import com.apttrade.backend.collect.SaleItem;
 import com.apttrade.backend.common.SearchKeyword;
+import com.apttrade.backend.favorite.FavoriteMapper;
 import com.apttrade.backend.trade.SaleRow;
 import com.apttrade.backend.trade.TradeMapper;
 
@@ -60,6 +61,9 @@ class SqlIntegrationTest {
     private TradeMapper tradeMapper;
 
     @Autowired
+    private FavoriteMapper favoriteMapper;
+
+    @Autowired
     private JdbcTemplate jdbc;
 
     // 국토교통부 API는 호출하지 않습니다
@@ -69,7 +73,7 @@ class SqlIntegrationTest {
     @BeforeEach
     void 테이블을_비운다() {
         for (String table : List.of("apt_latest_sale", "apt_latest_rent", "apt_sale", "apt_rent",
-                "favorite", "apt_complex", "collect_log")) {
+                "favorite", "member", "apt_complex", "collect_log")) {
             jdbc.update("DELETE FROM " + table);
         }
     }
@@ -208,6 +212,58 @@ class SqlIntegrationTest {
                 .isEqualTo(105000);
         assertThat(count("SELECT s.deal_amount FROM apt_latest_sale l JOIN apt_sale s ON s.id = l.sale_id WHERE l.area_group = 59"))
                 .isEqualTo(60000);
+    }
+
+    @Test
+    void 달을_다시_받아도_최근_거래_테이블이_끊기지_않는다() {
+        collectStore.replaceSales(SGG, "202412", List.of(sale("나", "2024-12-10", 70000, "84.5", false)));
+        collectStore.replaceSales(SGG, MONTH, List.of(
+                sale("가", "2025-01-10", 100000, "84.5", false),
+                sale("나", "2025-01-15", 80000, "84.5", false)));
+        collectService.refreshLatest(SGG);
+
+        // 같은 달을 다시 수집: 거래 ID가 새로 매겨지고, "가"는 금액이 바뀌고, "나"의 1월 거래는 사라짐(해제 등)
+        collectStore.replaceSales(SGG, MONTH, List.of(sale("가", "2025-01-10", 105000, "84.5", false)));
+
+        // refreshLatest를 다시 부르지 않아도, 지도가 쓰는 조인에서 두 단지가 모두 나온다
+        String latestAmount = "SELECT s.deal_amount FROM apt_latest_sale l JOIN apt_sale s ON s.id = l.sale_id "
+                + "JOIN apt_complex c ON c.id = l.complex_id WHERE c.apt_nm = ?";
+        assertThat(count("SELECT COUNT(*) FROM apt_latest_sale l JOIN apt_sale s ON s.id = l.sale_id")).isEqualTo(2);
+        assertThat(count(latestAmount, "가")).isEqualTo(105000);
+        assertThat(count(latestAmount, "나")).isEqualTo(70000);   // 1월 거래가 없어져서 12월 거래로 돌아감
+    }
+
+    @Test
+    void 전월세도_달을_다시_받으면_최근_거래를_같이_맞춘다() {
+        collectStore.replaceRents(SGG, MONTH, List.of(rent("가", "2025-01-05", 50000, 0)));
+        collectService.refreshLatest(SGG);
+
+        collectStore.replaceRents(SGG, MONTH, List.of(rent("가", "2025-01-05", 51000, 0), rent("가", "2025-01-07", 10000, 120)));
+
+        assertThat(count("SELECT r.deposit FROM apt_latest_rent l JOIN apt_rent r ON r.id = l.rent_id WHERE l.rent_kind = 'J'"))
+                .isEqualTo(51000);
+        assertThat(count("SELECT r.monthly_rent FROM apt_latest_rent l JOIN apt_rent r ON r.id = l.rent_id WHERE l.rent_kind = 'M'"))
+                .isEqualTo(120);
+    }
+
+    // ----- 찜 -----
+
+    @Test
+    void 찜은_한도_아래일_때만_들어가고_같은_단지는_한_번만_들어간다() {
+        jdbc.update("INSERT INTO member (id, username, password_hash) VALUES (1, 'tester', 'x')");
+        collectStore.replaceSales(SGG, MONTH, List.of(
+                sale("가", "2025-01-01", 1, "84.5", false),
+                sale("나", "2025-01-01", 1, "84.5", false),
+                sale("다", "2025-01-01", 1, "84.5", false)));
+        List<Long> ids = jdbc.queryForList("SELECT id FROM apt_complex ORDER BY id", Long.class);
+
+        assertThat(favoriteMapper.insertIfUnderLimit(1, ids.get(0), 2)).isEqualTo(1);
+        assertThat(favoriteMapper.insertIfUnderLimit(1, ids.get(0), 2)).isEqualTo(0);   // 이미 찜함
+        assertThat(favoriteMapper.insertIfUnderLimit(1, ids.get(1), 2)).isEqualTo(1);
+        assertThat(favoriteMapper.insertIfUnderLimit(1, ids.get(2), 2)).isEqualTo(0);   // 한도(2)에 걸림
+
+        assertThat(favoriteMapper.findComplexIds(1)).containsExactly(ids.get(0), ids.get(1));
+        assertThat(favoriteMapper.exists(1, ids.get(2))).isEqualTo(0);
     }
 
     // ----- 목록 조회 -----
