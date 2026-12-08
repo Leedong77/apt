@@ -91,6 +91,65 @@
         WHERE t.rn = 1
     </insert>
 
+    <select id="findSaleComplexIds" resultType="long">
+        SELECT DISTINCT complex_id FROM apt_sale
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+    </select>
+
+    <select id="findRentComplexIds" resultType="long">
+        SELECT DISTINCT complex_id FROM apt_rent
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+    </select>
+
+    <!-- 아래 네 개는 구 전체가 아니라 주어진 단지들만 다시 계산합니다 (재수집한 달에 거래가 있던 단지) -->
+    <delete id="deleteLatestSalesOf">
+        DELETE FROM apt_latest_sale
+        WHERE complex_id IN
+        <foreach collection="complexIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <insert id="insertLatestSalesOf">
+        INSERT INTO apt_latest_sale (complex_id, area_group, sale_id, sgg_cd)
+        SELECT complex_id, area_group, id, sgg_cd
+        FROM (
+            SELECT id, complex_id, sgg_cd, FLOOR(exclu_area) AS area_group,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY complex_id, FLOOR(exclu_area)
+                       ORDER BY deal_date DESC, id DESC
+                   ) AS rn
+            FROM apt_sale
+            WHERE canceled = 0
+              AND complex_id IN
+              <foreach collection="complexIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ) t
+        WHERE t.rn = 1
+    </insert>
+
+    <delete id="deleteLatestRentsOf">
+        DELETE FROM apt_latest_rent
+        WHERE complex_id IN
+        <foreach collection="complexIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <insert id="insertLatestRentsOf">
+        INSERT INTO apt_latest_rent (complex_id, rent_kind, rent_id, sgg_cd)
+        SELECT complex_id, rent_kind, id, sgg_cd
+        FROM (
+            SELECT id, complex_id, sgg_cd,
+                   IF(monthly_rent = 0, 'J', 'M') AS rent_kind,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY complex_id, monthly_rent = 0
+                       ORDER BY deal_date DESC, id DESC
+                   ) AS rn
+            FROM apt_rent
+            WHERE complex_id IN
+            <foreach collection="complexIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ) t
+        WHERE t.rn = 1
+    </insert>
+
     <delete id="deleteLatestRents">
         DELETE FROM apt_latest_rent
         WHERE sgg_cd = #{sggCd}

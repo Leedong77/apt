@@ -47,8 +47,11 @@ class SearchKeywordTest {
 
     @Test
     void 목록_검색은_한_글자면_400이고_DB를_조회하지_않는다() throws Exception {
+        // 오류 응답은 ProblemDetail 형식이고, 안내 문구가 detail에 실린다
         mvc.perform(get("/api/trades").param("keyword", "자"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("검색어는 2글자 이상 입력하세요."));
         mvc.perform(get("/api/trades").param("keyword", " _ "))
                 .andExpect(status().isBadRequest());
 

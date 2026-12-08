@@ -1,6 +1,7 @@
 package com.apttrade.backend.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -16,8 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -159,6 +158,7 @@ class AuthAndFavoriteTest {
     void 찜은_로그인한_회원의_번호로만_저장한다() throws Exception {
         when(favoriteMapper.countComplex(12)).thenReturn(1);
         when(favoriteMapper.findComplexIds(1)).thenReturn(List.of(5L));
+        when(favoriteMapper.insertIfUnderLimit(1L, 12L, 300)).thenReturn(1);
         MockHttpSession session = 로그인();
 
         mvc.perform(get("/api/favorites").session(session))
@@ -167,7 +167,7 @@ class AuthAndFavoriteTest {
 
         mvc.perform(put("/api/favorites/12").with(csrf()).session(session))
                 .andExpect(status().isNoContent());
-        verify(favoriteMapper).insert(1L, 12L);
+        verify(favoriteMapper).insertIfUnderLimit(1L, 12L, 300);
     }
 
     @Test
@@ -177,21 +177,17 @@ class AuthAndFavoriteTest {
 
         mvc.perform(put("/api/favorites/999").with(csrf()).session(session))
                 .andExpect(status().isNotFound());
-        verify(favoriteMapper, never()).insert(anyLong(), anyLong());
+        verify(favoriteMapper, never()).insertIfUnderLimit(anyLong(), anyLong(), anyInt());
     }
 
     @Test
     void 찜은_300곳까지() throws Exception {
-        List<Long> full = new ArrayList<>(Collections.nCopies(300, 0L));
-        for (int i = 0; i < 300; i++) {
-            full.set(i, (long) (i + 1000));
-        }
+        // 한도에 걸리면 SQL이 아무것도 넣지 않고 0을 돌려준다 (실제 SQL은 SqlIntegrationTest에서 검증)
         when(favoriteMapper.countComplex(12)).thenReturn(1);
-        when(favoriteMapper.findComplexIds(1)).thenReturn(full);
+        when(favoriteMapper.insertIfUnderLimit(1L, 12L, 300)).thenReturn(0);
         MockHttpSession session = 로그인();
 
         mvc.perform(put("/api/favorites/12").with(csrf()).session(session))
                 .andExpect(status().isBadRequest());
-        verify(favoriteMapper, never()).insert(anyLong(), anyLong());
     }
 }

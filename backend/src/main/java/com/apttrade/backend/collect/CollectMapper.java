@@ -1,5 +1,6 @@
 package com.apttrade.backend.collect;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -35,6 +36,20 @@ public interface CollectMapper {
     void markNewHigh(@Param("sggCd") String sggCd);
 
     void deleteLatestSales(@Param("sggCd") String sggCd);
+
+    // 그 구·그 달에 거래가 있는 단지 ID (재수집 전에 조회)
+    List<Long> findSaleComplexIds(@Param("sggCd") String sggCd, @Param("dealYm") String dealYm);
+
+    List<Long> findRentComplexIds(@Param("sggCd") String sggCd, @Param("dealYm") String dealYm);
+
+    // 주어진 단지들의 최근 거래만 다시 계산합니다. complexIds는 비어 있으면 안 됩니다
+    void deleteLatestSalesOf(@Param("complexIds") Collection<Long> complexIds);
+
+    void insertLatestSalesOf(@Param("complexIds") Collection<Long> complexIds);
+
+    void deleteLatestRentsOf(@Param("complexIds") Collection<Long> complexIds);
+
+    void insertLatestRentsOf(@Param("complexIds") Collection<Long> complexIds);
 
     void insertLatestSales(@Param("sggCd") String sggCd);
 

@@ -62,7 +62,6 @@ async function main() {
   const dataInfo = await getJson("/api/data-info");
   await save("data-info.json", {
     latestDealDate: dataInfo.latestDealDate,
-    sample: false,
     demo: true,
     exportedAt: new Date().toISOString().slice(0, 10)
   });
