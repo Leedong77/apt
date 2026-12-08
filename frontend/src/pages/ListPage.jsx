@@ -17,6 +17,7 @@ function ListPage() {
   const [tab, setTab] = useState("sale");
   const [keywordInput, setKeywordInput] = useState("");  // 입력 중인 검색어
   const [keyword, setKeyword] = useState("");            // 조회를 눌러 확정한 검색어
+  const [tooShort, setTooShort] = useState(false);       // 한 글자로 조회를 눌렀는지
   const [sort, setSort] = useState("dateDesc");
   const [page, setPage] = useState(1);
 
@@ -46,6 +47,12 @@ function ListPage() {
   // 입력할 때마다 요청하지 않도록, 조회 버튼이나 Enter로 확정했을 때만 요청합니다
   function submitSearch(e) {
     e.preventDefault();
+    // 서버가 한 글자 검색을 받지 않습니다 (거의 모든 단지가 걸려 느려짐). 요청 전에 안내합니다
+    if (keywordInput.trim().length === 1) {
+      setTooShort(true);
+      return;
+    }
+    setTooShort(false);
     setKeyword(keywordInput);
     setPage(1);
   }
@@ -82,6 +89,7 @@ function ListPage() {
           <option value="amountAsc">금액 낮은순</option>
         </select>
       </form>
+      {tooShort && <p className="note">검색어는 2글자 이상 입력하세요.</p>}
 
       {error && <LoadError message={error} onRetry={retry} />}
 

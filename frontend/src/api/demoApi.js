@@ -157,8 +157,8 @@ export async function fetchComplexSummariesByIds(ids) {
 // 서버 검색과 같은 규칙입니다
 export async function searchComplexes(keyword) {
   const word = keyword.trim();
-  if (word === "") {
-    return { keyword: "", items: [] };
+  if (compactOf(word).length < 2) {
+    return { keyword: word, items: [] };
   }
 
   const index = await load("complexes-index.json");

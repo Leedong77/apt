@@ -26,9 +26,8 @@ CREATE TABLE apt_complex (
   -- 구·동·지번·단지명이 같으면 같은 단지로 보고, 중복 저장을 막습니다
   UNIQUE KEY uk_complex (sgg_cd, umd_nm, jibun, apt_nm),
   -- 지도 범위 조회용
-  KEY idx_complex_location (lat, lng),
-  -- 단지명 검색용
-  KEY idx_complex_name (apt_nm)
+  KEY idx_complex_location (lat, lng)
+  -- 단지명 인덱스는 두지 않습니다. 검색이 LIKE '%검색어%'라 인덱스로 범위를 좁힐 수 없습니다
 ) COMMENT = '아파트 단지';
 
 -- 2. 매매 거래 테이블
