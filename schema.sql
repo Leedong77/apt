@@ -2,6 +2,10 @@
 -- 새 환경에서 한 번 실행하면 DB와 테이블이 전부 만들어집니다.
 -- 이미 테이블이 있는 DB에 다시 실행하면 오류가 납니다.
 
+-- 이 파일은 UTF-8입니다. 클라이언트 기본 문자셋이 다르면(예: Docker 이미지의 mysql 클라이언트) 한글이 깨져
+-- 'Data too long' 오류가 나므로, 어떤 클라이언트에서 실행해도 같게 읽히도록 지정합니다.
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS apt_trade
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_0900_ai_ci;

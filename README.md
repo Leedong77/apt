@@ -40,7 +40,7 @@
 | DB | MySQL 8.4 | 윈도 함수(ROW_NUMBER, MAX OVER)로 신고가·최근 거래를 SQL 한 번에 계산 |
 | 로그인 | Spring Security, BCrypt | 세션 방식. 화면과 서버가 같은 주소라 쿠키가 자연스럽고, 로그아웃하면 서버에서 바로 끊을 수 있음 |
 | 시연 배포 | Firebase Hosting | 서버 없이 정적 파일만으로 시연 |
-| 테스트 | JUnit 5, Spring Security Test, Vitest | 서버는 DB 없이 mock Mapper로, 화면은 계산 함수 위주로 시험 |
+| 테스트 | JUnit 5, Spring Security Test, Testcontainers, Vitest | 로그인·권한은 mock Mapper로, SQL은 MySQL 8.4 컨테이너에서, 화면은 계산 함수 위주로 시험 |
 
 ## 구조
 
@@ -177,7 +177,8 @@ erDiagram
 
 ### 7. 외부 API를 믿지 않기
 - 국토교통부 응답에 금액·면적·날짜가 빈 칸이거나 말이 안 되는 값(2월 30일)이 섞여 있어도, 그 거래만 건너뛰고 나머지는 저장합니다. 한 건 때문에 한 구의 한 달 치가 통째로 빠지지 않게 했습니다.
-- 연속 5번 실패하면(하루 요청 한도 초과 등) 수집 작업이 스스로 멈추고, 다시 시작하면 받은 달은 건너뛰고 남은 것만 받습니다 (`collect_log`).
+- 연속 5번 실패하면(하루 요청 한도 초과 등) 수집 작업이 스스로 멈추고, 다시 시작하면 받은 달은 건너뛰고 남은 것만 받습니다 (`collect_log`).
+- API 조회는 트랜잭션 밖에서 끝낸 뒤, 저장만 한 트랜잭션으로 합니다(500건씩 묶어 INSERT). 조회가 실패하면 기존 데이터는 그대로 남고, 응답을 기다리는 동안 DB 커넥션을 잡고 있지 않습니다.
 - XML을 읽을 때 외부 파일을 끌어오는 내용(XXE)을 막는 설정을 켰습니다.
 
 ## 실행
@@ -214,7 +215,7 @@ npx vite --mode demo   # 서버 없이 시연용 파일로 실행
 
 ### 테스트
 ```bash
-cd backend && ./gradlew test        # DB와 비밀 파일 없이도 돕니다
+cd backend && ./gradlew test        # DB 설치와 비밀 파일 없이 돕니다. SQL 테스트는 Docker가 있으면 MySQL 컨테이너에서 돌고, 없으면 건너뜁니다
 cd frontend && npm test && npm run lint
 ```
 GitHub에 올릴 때마다 GitHub Actions가 위 테스트를 자동으로 돌립니다.

@@ -1,7 +1,5 @@
 package com.apttrade.backend.collect;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -27,17 +25,10 @@ public interface CollectMapper {
     // 한 구의 한 달 치 매매를 전부 삭제합니다 (재수집 전에 실행)
     void deleteSales(@Param("sggCd") String sggCd, @Param("dealYm") String dealYm);
 
-    void insertSale(@Param("complexId") long complexId,
-                    @Param("sggCd") String sggCd,
-                    @Param("dealYm") String dealYm,
-                    @Param("dealDate") LocalDate dealDate,
-                    @Param("dealAmount") int dealAmount,
-                    @Param("excluArea") BigDecimal excluArea,
-                    @Param("floor") Integer floor,
-                    @Param("aptDong") String aptDong,
-                    @Param("dealingType") String dealingType,
-                    @Param("canceled") boolean canceled,
-                    @Param("cancelDate") LocalDate cancelDate);
+    // 여러 건을 한 번의 INSERT로 저장합니다. rows는 비어 있으면 안 됩니다
+    void insertSales(@Param("sggCd") String sggCd,
+                     @Param("dealYm") String dealYm,
+                     @Param("rows") List<SaleInsert> rows);
 
     void resetNewHigh(@Param("sggCd") String sggCd);
 
@@ -54,19 +45,9 @@ public interface CollectMapper {
     // 한 구의 한 달 치 전월세를 전부 삭제합니다 (재수집 전에 실행)
     void deleteRents(@Param("sggCd") String sggCd, @Param("dealYm") String dealYm);
 
-    void insertRent(@Param("complexId") long complexId,
-                    @Param("sggCd") String sggCd,
-                    @Param("dealYm") String dealYm,
-                    @Param("dealDate") LocalDate dealDate,
-                    @Param("deposit") int deposit,
-                    @Param("monthlyRent") int monthlyRent,
-                    @Param("excluArea") BigDecimal excluArea,
-                    @Param("floor") Integer floor,
-                    @Param("contractType") String contractType,
-                    @Param("contractTerm") String contractTerm,
-                    @Param("useRenewalRight") boolean useRenewalRight,
-                    @Param("preDeposit") Integer preDeposit,
-                    @Param("preMonthlyRent") Integer preMonthlyRent);
+    void insertRents(@Param("sggCd") String sggCd,
+                     @Param("dealYm") String dealYm,
+                     @Param("rows") List<RentInsert> rows);
 
     // 같은 종류·구·월의 이력이 이미 있으면 그 행을 갱신합니다
     void saveCollectLog(@Param("tradeType") String tradeType,
