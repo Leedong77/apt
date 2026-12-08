@@ -6,23 +6,18 @@ import { formatArea } from "../utils/area";
 import { formatPrice } from "../utils/format";
 import { floorText } from "../utils/floor";
 
-// 월세 금액을 "4억 2,000만 원 / 월 240만 원"처럼 보여줍니다
 function monthlyText(t) {
   return `${formatPrice(t.deposit)} / 월 ${t.monthlyRent.toLocaleString()}만 원`;
 }
 
-// 지도 화면 왼쪽 목록의 단지 카드
-// summary: 단지 요약 정보, mode: "sale"·"jeonse"·"monthly", selected: 선택됐는지, onSelect: 눌렀을 때 실행할 함수
 function ComplexCard({ summary, mode, selected, onSelect }) {
-  const { unit } = useUnit();  // 지금 고른 면적 단위
+  const { unit } = useUnit();
   const { complex, lastSale, lastJeonse, lastMonthly, jeonse } = summary;
 
-  // 카드에 크게 보여줄 거래와 문구: 전환 버튼에 따라 달라집니다
-  // 아래 if 문에서 세 경우 모두 값을 정하므로 처음 값은 적지 않습니다
-  let head;                // 크게 보여줄 거래
-  let headLabel;           // 큰 숫자 위의 제목 줄
-  let headAmount = "";     // 큰 숫자
-  let calcLink = "";       // 중개보수 계산기로 가는 주소
+  let head;
+  let headLabel;
+  let headAmount = "";
+  let calcLink = "";
 
   if (mode === "sale") {
     head = lastSale;
@@ -51,14 +46,12 @@ function ComplexCard({ summary, mode, selected, onSelect }) {
     headAmount = "거래 없음";
   }
 
-  // 거래 한 건의 조건을 "전용 84.83㎡, 5층, 2024-09-08"처럼 보여줍니다
   function info(t) {
     return `전용 ${formatArea(t.excluArea, unit)}, ${floorText(t.floor)}, ${t.dealDate}`;
   }
 
   return (
     <article className={"complex-card" + (selected ? " selected" : "")}>
-      {/* 카드의 윗부분 전체가 버튼입니다. 누르면 이 단지를 선택합니다 */}
       <button type="button" className="card-main" onClick={onSelect}>
         <span className="card-name">{complex.aptName}</span>
         <span className="card-sub">
@@ -66,11 +59,10 @@ function ComplexCard({ summary, mode, selected, onSelect }) {
           {head && `, 전용 ${formatArea(head.excluArea, unit)}`}
         </span>
         <span className="card-label">{headLabel}</span>
-        {/* 월세는 글자가 길어서 조금 작게 보여줍니다 */}
+        {/* 월세는 문자열이 길어서 글자를 줄입니다 */}
         <span className={"card-amount" + (mode === "monthly" ? " long" : "")}>{headAmount}</span>
       </button>
 
-      {/* 오른쪽 위의 찜 하트 */}
       <div className="card-heart">
         <FavoriteButton complexId={complex.id} compact />
       </div>
@@ -80,8 +72,7 @@ function ComplexCard({ summary, mode, selected, onSelect }) {
         <Link to={`/complex/${complex.id}`}>거래 내역 보기</Link>
       </div>
 
-      {/* 선택된 카드만 아래로 펼쳐서 나머지 정보를 보여줍니다 */}
-      {/* 위에 크게 보여준 종류는 빼고 나머지 두 종류를 보여줍니다 */}
+      {/* 선택된 카드만 펼쳐서, 상단에 보여준 종류를 뺀 나머지 두 종류를 보여줍니다 */}
       {selected && (
         <div className="card-more">
           {mode !== "sale" && (

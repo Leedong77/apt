@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<!-- namespace는 이 SQL들과 짝이 되는 자바 인터페이스의 전체 이름입니다 -->
 <mapper namespace="com.apttrade.backend.collect.CollectMapper">
 
-    <!-- 단지 번호 찾기: 구, 동, 지번, 이름이 모두 같으면 같은 단지입니다 -->
+    <!-- 구, 동, 지번, 단지명이 모두 같으면 같은 단지로 봅니다 -->
     <select id="findComplexId" resultType="java.lang.Long">
         SELECT id
         FROM apt_complex
@@ -14,20 +13,17 @@
           AND apt_nm = #{aptNm}
     </select>
 
-    <!-- 단지 새로 넣기 -->
     <insert id="insertComplex">
         INSERT INTO apt_complex (sgg_cd, umd_nm, jibun, apt_nm, build_year, apt_seq, road_nm)
         VALUES (#{sggCd}, #{umdNm}, #{jibun}, #{aptNm}, #{buildYear}, #{aptSeq}, #{roadNm})
     </insert>
 
-    <!-- 한 구의 한 달 치 매매 거래 지우기 -->
     <delete id="deleteSales">
         DELETE FROM apt_sale
         WHERE sgg_cd = #{sggCd}
           AND deal_ym = #{dealYm}
     </delete>
 
-    <!-- 매매 거래 한 건 넣기 -->
     <insert id="insertSale">
         INSERT INTO apt_sale
         (complex_id, sgg_cd, deal_ym, deal_date, deal_amount, exclu_area,
@@ -37,7 +33,6 @@
              #{floor}, #{aptDong}, #{dealingType}, #{canceled}, #{cancelDate})
     </insert>
 
-    <!-- 한 구의 신고가 표시 전부 지우기 -->
     <update id="resetNewHigh">
         UPDATE apt_sale
         SET new_high = 0
@@ -45,16 +40,12 @@
           AND new_high = 1
     </update>
 
-    <!-- 한 구의 신고가 계산해서 표시하기 -->
     <!--
-        안쪽 SELECT가 하는 일:
-          단지와 평형이 같은 거래끼리 묶고(PARTITION BY), 오래된 순으로 줄 세운 뒤(ORDER BY),
-          거래마다 "나보다 앞선 거래들 중 최고가"(prev_max)를 구합니다.
-          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING = 맨 처음부터 바로 앞 줄까지
-          해제된 거래는 비교에서 뺍니다.
-        바깥 UPDATE가 하는 일:
-          앞선 거래가 있고(prev_max가 비어 있지 않고), 그 최고가보다 비싸게 팔린 거래에 표시합니다.
-          묶음의 첫 거래는 앞선 거래가 없어서 표시되지 않습니다.
+        서브쿼리: 단지·평형이 같은 거래(PARTITION BY)를 계약일순으로 정렬하고, 거래마다 이전 거래들의 최고가(prev_max)를 구합니다.
+          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING = 첫 행부터 직전 행까지
+          해제 거래는 비교에서 제외합니다.
+        UPDATE: 이전 거래가 있고(prev_max IS NOT NULL) 그 최고가보다 비싼 거래에 신고가를 표시합니다.
+          파티션의 첫 거래는 이전 거래가 없어서 표시되지 않습니다.
         기준: 실거래가가 공개된 2006년 이후의 거래끼리 비교합니다.
     -->
     <update id="markNewHigh">
@@ -75,14 +66,12 @@
           AND s.deal_amount > t.prev_max
     </update>
 
-    <!-- 한 구의 단지·평형별 최근 매매 줄을 지웁니다 -->
     <delete id="deleteLatestSales">
         DELETE FROM apt_latest_sale
         WHERE sgg_cd = #{sggCd}
     </delete>
 
-    <!-- 한 구의 단지·평형별 최근 매매를 계산해서 넣습니다
-         단지·평형(전용면적의 정수 부분)마다 해제되지 않은 거래를 최신순으로 줄 세워 맨 앞 한 건의 번호만 적습니다 -->
+    <!-- 단지·평형(전용면적의 정수부)별로 해제되지 않은 거래를 최신순으로 정렬해서 첫 행의 ID만 저장합니다 -->
     <insert id="insertLatestSales">
         INSERT INTO apt_latest_sale (complex_id, area_group, sale_id, sgg_cd)
         SELECT complex_id, area_group, id, sgg_cd
@@ -99,13 +88,12 @@
         WHERE t.rn = 1
     </insert>
 
-    <!-- 한 구의 단지별 최근 전세·월세 줄을 지웁니다 -->
     <delete id="deleteLatestRents">
         DELETE FROM apt_latest_rent
         WHERE sgg_cd = #{sggCd}
     </delete>
 
-    <!-- 한 구의 단지별 최근 전세(J)·월세(M)를 계산해서 넣습니다. 월세가 0이면 전세입니다 -->
+    <!-- rent_kind: 전세(J)·월세(M). 월세가 0이면 전세입니다 -->
     <insert id="insertLatestRents">
         INSERT INTO apt_latest_rent (complex_id, rent_kind, rent_id, sgg_cd)
         SELECT complex_id, rent_kind, id, sgg_cd
@@ -122,14 +110,12 @@
         WHERE t.rn = 1
     </insert>
 
-    <!-- 한 구의 한 달 치 전월세 거래 지우기 -->
     <delete id="deleteRents">
         DELETE FROM apt_rent
         WHERE sgg_cd = #{sggCd}
           AND deal_ym = #{dealYm}
     </delete>
 
-    <!-- 전월세 거래 한 건 넣기 -->
     <insert id="insertRent">
         INSERT INTO apt_rent
         (complex_id, sgg_cd, deal_ym, deal_date, deposit, monthly_rent, exclu_area,
@@ -139,7 +125,7 @@
              #{floor}, #{contractType}, #{contractTerm}, #{useRenewalRight}, #{preDeposit}, #{preMonthlyRent})
     </insert>
 
-    <!-- 수집 기록 남기기: 같은 종류·구·달의 줄이 이미 있으면 건수와 시각만 고칩니다 -->
+    <!-- 같은 종류·구·월의 행이 이미 있으면 건수와 시각만 갱신합니다 -->
     <insert id="saveCollectLog">
         INSERT INTO collect_log (trade_type, sgg_cd, deal_ym, row_count, collected_at)
         VALUES (#{tradeType}, #{sggCd}, #{dealYm}, #{rowCount}, NOW())
@@ -148,7 +134,6 @@
                              collected_at = NOW()
     </insert>
 
-    <!-- 수집 기록이 있는지 세기 -->
     <select id="countCollectLog" resultType="int">
         SELECT COUNT(*)
         FROM collect_log
@@ -157,7 +142,6 @@
           AND deal_ym = #{dealYm}
     </select>
 
-    <!-- 지역 표의 모든 시군구 코드 -->
     <select id="findRegionCodes" resultType="string">
         SELECT sgg_cd
         FROM region

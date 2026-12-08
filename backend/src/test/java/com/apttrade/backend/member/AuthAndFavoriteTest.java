@@ -35,8 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.apttrade.backend.favorite.FavoriteMapper;
 
-// 회원가입, 로그인, 찜이 보안 설정과 함께 제대로 동작하는지 확인합니다
-// DB 없이 돌 수 있도록 회원 표와 찜 표의 창구(Mapper)는 가짜(Mockito)로 바꿔 끼웁니다
+// 회원가입, 로그인, 찜이 보안 설정과 함께 동작하는지 검증합니다
+// DB 없이 돌 수 있도록 회원·찜 Mapper는 mock으로 대체합니다
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthAndFavoriteTest {
@@ -53,7 +53,7 @@ class AuthAndFavoriteTest {
     @MockitoBean
     private FavoriteMapper favoriteMapper;
 
-    // 가입돼 있는 회원: tester / password1
+    // 가입된 회원: tester / password1
     @BeforeEach
     void 회원_한_명이_있다() {
         when(memberMapper.findByUsername("tester"))
@@ -64,15 +64,13 @@ class AuthAndFavoriteTest {
         return "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
     }
 
-    // 로그인하고, 그 세션(번호표)을 돌려줍니다
+    // 로그인하고 그 세션을 반환합니다
     private MockHttpSession 로그인() throws Exception {
         return (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(json("tester", "password1")))
                 .andExpect(status().isOk())
                 .andReturn().getRequest().getSession(false);
     }
-
-    // ----- 회원가입 -----
 
     @Test
     void 가입하면_비밀번호는_BCrypt_값으로만_저장한다() throws Exception {
@@ -112,15 +110,13 @@ class AuthAndFavoriteTest {
         mvc.perform(post("/api/auth/signup").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(json("newbie", "short")))
                 .andExpect(status().isBadRequest());
-        // 한글 30자는 글자 수로는 64자 안쪽이지만 90바이트라서 BCrypt가 받지 못합니다
+        // 한글 30자는 글자 수로는 64자 이내지만 90바이트라서 BCrypt 한도(72바이트)를 넘습니다
         mvc.perform(post("/api/auth/signup").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(json("newbie", "가".repeat(30))))
                 .andExpect(status().isBadRequest());
 
         verify(memberMapper, never()).insert(anyString(), anyString());
     }
-
-    // ----- 로그인 -----
 
     @Test
     void 비밀번호가_틀리거나_없는_아이디면_똑같이_401() throws Exception {
@@ -153,8 +149,6 @@ class AuthAndFavoriteTest {
                 .andExpect(status().isNoContent());
         assertThat(session.isInvalid()).isTrue();
     }
-
-    // ----- 찜 -----
 
     @Test
     void 로그인하지_않으면_찜을_볼_수_없다() throws Exception {

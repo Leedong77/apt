@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 
-// 없는 주소로 들어왔을 때 보여주는 화면
 function NotFoundPage() {
   return (
     <div className="container">

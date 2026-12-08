@@ -1,6 +1,6 @@
 /* 지도 화면: 왼쪽에 단지 목록, 오른쪽에 지도 */
 
-/* 전체 틀. 높이는 화면 높이에서 메뉴(56px)를 뺀 만큼입니다 */
+/* 높이는 뷰포트 높이에서 헤더(56px)를 뺀 값입니다 */
 .map-page { display: flex; height: calc(100vh - 56px); min-height: 480px; }
 
 /* ----- 왼쪽: 검색과 단지 목록 ----- */
@@ -10,14 +10,13 @@
 .map-list-top { padding: 16px; background: var(--card); border-bottom: 1px solid var(--line); }
 .map-list-top .search-box { width: 100%; }
 .map-list-top .search-box input { height: 42px; border-radius: 8px; }
-/* 매매가·전세가·월세 탭이 남는 폭을 모두 차지하고, ㎡/평 버튼은 오른쪽 끝에 붙입니다
-   그래서 이 줄의 양 끝이 위의 검색칸 양 끝과 똑같이 맞습니다 */
+/* 매매가·전세가·월세 탭이 남는 폭을 모두 차지하고 ㎡/평 버튼은 오른쪽 끝에 붙어서, 이 줄의 양 끝이 검색창 양 끝과 맞습니다 */
 .map-controls { display: flex; align-items: stretch; gap: 8px; margin-top: 12px; }
 .map-controls .tabs { flex: 1; display: flex; flex-wrap: nowrap; margin-bottom: 0; }
 .map-controls .tabs button { flex: 1; }
 .map-controls .unit-toggle { margin-left: 0; }
 
-/* 검색 결과 목록: 키보드로 고를 수 있게 한 줄 한 줄이 버튼입니다 */
+/* 검색 결과 목록: 키보드로 선택할 수 있도록 항목마다 button입니다 */
 .map-list .search-results li { padding: 0; }
 .map-list .search-results li.empty { padding: 10px 12px; }
 .map-list .search-results button {
@@ -34,10 +33,10 @@
 .map-list .search-results button.active { background: var(--bg); }
 .map-list .search-results button span { margin-left: 6px; color: var(--muted); font-size: 13px; }
 
-/* 카드가 쌓이는 영역: 넘치면 이 안에서만 스크롤됩니다 */
+/* 카드 목록 영역: 넘치면 이 안에서만 스크롤됩니다 */
 .map-list-body { flex: 1; padding: 12px 16px 16px; overflow-y: auto; }
 .map-count { margin: 4px 0 12px; color: var(--muted); font-size: 13px; }
-/* 지금 지도에 보이는 단지 수: 목록이 무엇을 보여주는지 알려주는 줄이라 진하게 둡니다 */
+/* 현재 지도에 보이는 단지 수: 목록이 무엇을 보여주는지 알려주는 줄이라 진하게 둡니다 */
 .map-count.total { color: var(--ink); font-size: 15px; font-weight: 700; }
 .map-count.total small { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
 
@@ -60,7 +59,7 @@
   box-shadow: 0 2px 8px rgba(11, 31, 58, 0.3);
 }
 
-/* 지도를 불러오지 못했을 때 지도 자리에 보여주는 안내 */
+/* 지도 로드 실패 시 지도 자리에 보여주는 안내 */
 .map-error {
   position: absolute;
   inset: 0;
@@ -75,7 +74,6 @@
 }
 .map-error strong { margin-bottom: 6px; color: var(--ink); font-size: 17px; }
 
-/* ----- 단지 카드 ----- */
 .complex-card {
   position: relative;
   margin-bottom: 12px;
@@ -86,7 +84,7 @@
 }
 .complex-card.selected { border-color: var(--ink); box-shadow: 0 6px 18px rgba(11, 31, 58, 0.16); }
 
-/* 카드 윗부분(누르는 영역) */
+/* 카드 상단(클릭 영역) */
 .card-main {
   display: block;
   width: 100%;
@@ -99,12 +97,11 @@
   cursor: pointer;
 }
 .card-name { display: block; color: var(--ink); font-size: 17px; font-weight: 700; }
-/* 카드 안의 보조 글자: 노트북 화면에서도 흐려 보이지 않게 기본 보조색보다 한 단계 진하게 씁니다 */
+/* 카드의 보조 텍스트: 노트북 화면에서도 흐려 보이지 않도록 기본 보조색보다 한 단계 진하게 씁니다 */
 .card-sub { display: block; margin-top: 3px; color: #46505e; font-size: 14px; }
 .card-label { display: block; margin-top: 14px; color: #46505e; font-size: 13px; }
 .card-amount { display: block; margin-top: 2px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 
-/* 오른쪽 위의 찜 하트 */
 .card-heart { position: absolute; top: 12px; right: 12px; }
 
 /* 카드 아랫줄: 거래일과 상세 링크 */
@@ -119,7 +116,7 @@
 .card-row .v { color: var(--ink); font-weight: 600; text-align: right; }
 .card-row .v small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 
-/* ----- 지도 위 가격 표시: 가격만 적힌 알약 모양 ----- */
+/* ----- 지도 위 가격 마커: 가격만 적힌 pill ----- */
 .pill {
   position: relative;
   margin-bottom: 7px;
@@ -134,7 +131,7 @@
   box-shadow: 0 2px 6px rgba(11, 31, 58, 0.3);
   cursor: pointer;
 }
-/* 알약 아래의 작은 꼬리 */
+/* pill 아래의 작은 꼬리 */
 .pill::after {
   content: "";
   position: absolute;
@@ -145,26 +142,25 @@
   border-right: 5px solid transparent;
   border-top: 6px solid var(--ink);
 }
-/* 선택된 표시: 색을 뒤집고 조금 키웁니다 */
+/* 선택된 마커: 색을 반전하고 조금 키웁니다 */
 .pill.selected { background: #fff; color: var(--ink); transform: scale(1.15); }
 /* ===== 좁은 화면(860px 이하): 위에서부터 검색, 지도, 카드 목록 순으로 세로 배치 ===== */
 @media (max-width: 860px) {
   .map-page { flex-direction: column; height: auto; min-height: 0; }
 
-  /* 왼쪽 묶음을 풀어서, 그 안의 검색 영역과 카드 영역을 따로 배치할 수 있게 합니다 */
+  /* 왼쪽 컨테이너를 풀어서, 그 안의 검색 영역과 카드 영역을 따로 배치할 수 있게 합니다 */
   .map-list { display: contents; }
 
   .map-list-top { order: 1; }
   .map-area { order: 2; flex: none; height: 52vh; min-height: 320px; }
   .map-list-body { order: 3; overflow: visible; background: var(--bg); }
 }
-/* 월세처럼 글자가 긴 금액은 조금 작게 보여줍니다 */
+/* 월세처럼 긴 금액은 조금 작게 보여줍니다 */
 .card-amount.long { font-size: 19px; }
-/* 지도 표시가 버튼이 되면서, 버튼 기본 모양 대신 우리 글꼴과 줄 높이를 쓰게 합니다 */
+/* 마커가 button이므로, 브라우저 기본 버튼 스타일 대신 사이트 글꼴과 줄 높이를 쓰게 합니다 */
 .pill { display: block; font-family: inherit; line-height: 1.4; }
-/* 단지명이 길면 카드 밖으로 삐져나오지 않게 말줄임표(...)로 줄입니다 */
 .card-name, .card-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* ----- 검색 결과 앞의 작은 딱지: "지역", "역", "단지"를 구분합니다 ----- */
+/* ----- 검색 결과 앞의 종류 배지: "지역", "역", "단지"를 구분합니다 ----- */
 .result-type {
   display: inline-block;
   margin-right: 6px;
@@ -180,14 +176,13 @@
 .result-type.station { color: #3d4654; }
 .result-type.complex { color: var(--muted); }
 
-/* ----- 고른 역에 꽂는 표시 ----- */
 .station-pin {
   padding: 4px 10px;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  background: #3d4654;  /* 역 표시: 가격 색(파랑)·강조 색(주황)과 섞이지 않는 짙은 회색 */
+  background: #3d4654;  /* 가격 색(파랑)·강조 색(주황)과 섞이지 않는 짙은 회색 */
   border: 2px solid #fff;
   border-radius: 999px;
   box-shadow: 0 2px 6px rgba(11, 31, 58, 0.3);
@@ -195,9 +190,9 @@
 /* ----- 검색 결과 목록: 20개까지 나오므로, 넘치면 목록 안에서 스크롤합니다 ----- */
 .search-results { max-height: 380px; overflow-y: auto; }
 
-/* 검색어와 같은 글자: 배경 없이 남색 굵은 글씨로 */
+/* 검색어와 일치한 부분: 배경 없이 남색 굵은 글씨로 */
 mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none; }
-/* ----- 매매가 표시의 진하기: 파랑 한 가지 색, 비쌀수록 진하게 ----- */
+/* ----- 매매가 마커의 색 단계: 파랑 한 가지 색, 비쌀수록 진하게 ----- */
 .pill { position: relative; }
 /* 가장 연한 색은 밝은 지도 바탕에 묻히지 않도록 테두리를 진하게 둡니다 */
 .pill.tier1 { background: #E6F1FB; color: #0C447C; border-color: #378ADD; }
@@ -217,10 +212,10 @@ mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none
   border-radius: 50%;
 }
 
-/* 선택한 단지: 색과 상관없이 보이도록 주황 테두리를 두르고 크게 */
+/* 선택한 단지: 색 단계와 상관없이 보이도록 주황 테두리를 두르고 크게 */
 .pill.selected { box-shadow: 0 0 0 3px #f39a2b, 0 4px 12px rgba(11, 31, 58, 0.35); transform: scale(1.18); }
 
-/* 선택한 순간(ping) 주황 고리가 세 번 퍼져 나가서, 가격 표시가 빽빽해도 위치를 찾기 쉽게 합니다 */
+/* 선택한 직후(ping) 주황 고리가 세 번 퍼져서, 마커가 밀집해도 위치를 찾기 쉽게 합니다 */
 .pill.selected.ping::before {
   content: "";
   position: absolute;
@@ -235,7 +230,7 @@ mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none
   0% { opacity: 0.9; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.9); }
 }
-/* 움직임을 줄이도록 설정한 사용자에게는 퍼지는 효과를 끕니다 */
+/* 움직임 줄이기(prefers-reduced-motion)를 켠 사용자에게는 고리 효과를 끕니다 */
 @media (prefers-reduced-motion: reduce) {
   .pill.selected.ping::before { animation: none; }
 }
@@ -266,7 +261,7 @@ mark.hit { padding: 0; color: var(--primary); font-weight: 800; background: none
   .map-page.list-hidden .map-list { display: contents; }
 }
 
-/* ----- 범례: 지도 왼쪽 위. 지도를 열자마자 색의 뜻이 보이게 합니다 ----- */
+/* ----- 범례: 지도 왼쪽 위. 지도를 열자마자 색의 의미가 보이게 합니다 ----- */
 .map-legend {
   position: absolute;
   left: 12px;

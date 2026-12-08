@@ -1,6 +1,5 @@
 import { isLowFloor, LOW_FLOOR_MAX } from "./floor";
 
-// 거래에 붙이는 표시의 이름과 설명
 export const FLAGS = {
   newHigh: {
     label: "신고가",
@@ -8,7 +7,7 @@ export const FLAGS = {
   },
   low: {
     label: "저층",
-    // 저층의 기준(몇 층 이하인지)은 floor.js에 한 번만 적어 두고 여기서 가져다 씁니다
+    // 저층 기준은 floor.js의 LOW_FLOOR_MAX 한 곳에서만 관리합니다
     help: `${LOW_FLOOR_MAX}층 이하 거래입니다. 다른 층보다 낮게 거래되는 편입니다.`
   },
   direct: {
@@ -25,7 +24,6 @@ export const FLAGS = {
   }
 };
 
-// 매매 거래 한 건에 붙을 표시 목록을 돌려줍니다 (예: ["newHigh"], ["direct", "low"])
 export function saleFlags(t) {
   const keys = [];
   if (t.newHigh) keys.push("newHigh");
@@ -35,7 +33,6 @@ export function saleFlags(t) {
   return keys;
 }
 
-// 전월세 거래 한 건에 붙을 표시 목록을 돌려줍니다 (예: ["renewal"])
 export function rentFlags(t) {
   const keys = [];
   if (t.contractType === "갱신") keys.push("renewal");

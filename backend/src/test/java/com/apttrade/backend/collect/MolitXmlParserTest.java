@@ -9,13 +9,12 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
-// 국토교통부 답(XML)에서 거래 정보를 제대로 꺼내는지 확인합니다
-// 실제로 받아 본 답의 모양을 그대로 본떠서, 까다로운 경우(쉼표 든 금액, 해제 거래, 빈 칸, 오류 코드)를 시험합니다
+// 실제 응답 형식을 본뜬 XML로 까다로운 경우(쉼표가 든 금액, 해제 거래, 빈 필드, 오류 코드)를 검증합니다
 class MolitXmlParserTest {
 
     private final MolitXmlParser parser = new MolitXmlParser();
 
-    // 매매 답: 정상 거래 한 건, 해제된 거래 한 건
+    // 매매 응답: 정상 거래 한 건, 해제 거래 한 건
     private static final String SALE_XML = """
             <?xml version="1.0" encoding="utf-8"?>
             <response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header>
@@ -25,7 +24,7 @@ class MolitXmlParserTest {
             </items><numOfRows>10</numOfRows><pageNo>1</pageNo><totalCount>30</totalCount></body></response>
             """;
 
-    // 전월세 답: 갱신 계약 한 건 (도로명 꼬리표가 소문자 roadnm인 점까지 실제 답과 같게)
+    // 전월세 응답: 갱신 계약 한 건 (도로명 태그가 소문자 roadnm인 점까지 실제 응답과 같게)
     private static final String RENT_XML = """
             <?xml version="1.0" encoding="utf-8"?>
             <response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header>
@@ -99,7 +98,7 @@ class MolitXmlParserTest {
 
     @Test
     void 빈_칸이나_이상한_값이_있어도_다른_거래는_그대로_읽는다() {
-        // 첫 거래: 금액과 면적이 비어 있음, 두 번째 거래: 날짜가 말이 안 됨(2월 30일), 해제일 모양이 다름
+        // 첫 거래: 금액과 면적이 비어 있음, 두 번째 거래: 유효하지 않은 날짜(2월 30일)와 형식이 다른 해제일
         // 세 번째 거래: 정상
         String xml = """
                 <?xml version="1.0" encoding="utf-8"?>
@@ -113,7 +112,7 @@ class MolitXmlParserTest {
 
         SalePage page = parser.parseSales(bytes(xml));
 
-        // 오류를 던지지 않고 세 건을 모두 돌려줍니다. 쓸 수 없는 칸만 비어 있습니다
+        // 예외를 던지지 않고 세 건을 모두 반환합니다. 쓸 수 없는 필드만 null입니다
         assertThat(page.items()).hasSize(3);
 
         SaleItem empty = page.items().get(0);

@@ -1,5 +1,3 @@
-/* 단지 상세 화면 */
-
 /* 맨 위: 단지명과 찜 버튼 */
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .detail-head p { margin: 2px 0 0; color: var(--muted); }
@@ -7,7 +5,7 @@
 /* 단지 정보 카드와 작은 지도를 나란히 */
 .detail-top { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
 
-/* 단지 정보 카드: 이름과 값이 한 줄씩 */
+/* 단지 정보 카드: 항목과 값이 한 줄씩 */
 .info-card { padding: 8px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .info-card dl { margin: 0; }
 .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
@@ -15,16 +13,15 @@
 .info-row dt { color: var(--muted); }
 .info-row dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
 
-/* 작은 지도 */
 .mini-map { min-height: 260px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .mini-map-fallback { display: flex; align-items: center; justify-content: center; min-height: 260px; color: var(--muted); font-size: 14px; }
 
-/* 평형 선택과 걸러 보기를 담은 카드 */
+/* 평형 선택과 필터를 담은 카드 */
 .detail-controls { margin-top: 16px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .detail-controls .tabs { margin: 8px 0 16px; }
 .control-title { color: var(--ink); font-weight: 700; }
 
-/* 가격 띠: 고른 평형의 핵심 숫자를 남색 바탕에 크게 */
+/* 가격 띠: 선택한 평형의 핵심 숫자를 남색 바탕에 크게 */
 .price-band {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr 1fr;
@@ -37,7 +34,7 @@
 .band-item:first-child { border-left: none; }
 .band-label { color: #aebace; font-size: 13px; }
 .band-value { margin-top: 4px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
-/* 첫 칸(최근 매매가)을 가장 크게 */
+/* 첫 항목(최근 매매가)을 가장 크게 */
 .band-item:first-child .band-value { font-size: 28px; }
 .band-sub { margin-top: 4px; color: #aebace; font-size: 12px; }
 /* ===== 좁은 화면(860px 이하) ===== */
@@ -45,7 +42,7 @@
   /* 정보 카드와 작은 지도를 위아래로 */
   .detail-top { grid-template-columns: 1fr; }
 
-  /* 가격 띠를 두 칸씩 두 줄로 */
+  /* 가격 띠를 2열 2행으로 */
   .price-band { grid-template-columns: 1fr 1fr; }
   .band-item { border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.14); }
   .band-item:nth-child(-n+2) { border-top: none; }
@@ -57,13 +54,13 @@
 @media (max-width: 520px) {
   .detail-head { flex-direction: column; }
 
-  /* 가격 띠를 한 칸씩 네 줄로 */
+  /* 가격 띠를 1열 4행으로 */
   .price-band { grid-template-columns: 1fr; }
   .band-item:nth-child(even) { border-left: none; }
   .band-item:nth-child(2) { border-top: 1px solid rgba(255, 255, 255, 0.14); }
 }
 /* ----- 전용면적 선택: 평형이 많아도 깔끔하게 줄바꿈되도록 합니다 ----- */
-/* 한 덩어리로 붙어 있던 버튼을 하나씩 떨어진 알약 모양으로 바꿉니다 */
+/* 이어 붙은 버튼 그룹을 하나씩 떨어진 pill 모양으로 바꿉니다 */
 .container .detail-controls > .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -101,12 +98,9 @@
 
 /* ----- 표 아래의 "더 보기" 버튼 ----- */
 .more { margin-top: 12px; text-align: center; }
-/* ----- 작은 지도: 지도 자리와 그 위에 떠 있는 "지도에서 보기" 버튼 ----- */
-/* 버튼을 지도 위에 올려놓을 수 있도록, 지도 상자를 기준점으로 삼습니다 */
+/* ----- 작은 지도: 지도와 그 위의 "지도에서 보기" 버튼 ----- */
 .mini-map { position: relative; }
-/* 지도는 상자를 가득 채웁니다 */
 .mini-map-canvas { position: absolute; inset: 0; }
-/* 왼쪽 아래에 떠 있는 버튼 */
 .mini-map-link {
   position: absolute;
   left: 10px;
@@ -122,7 +116,7 @@
   box-shadow: 0 2px 6px rgba(11, 31, 58, 0.18);
 }
 .mini-map-link:hover { text-decoration: none; border-color: var(--primary); }
-/* ----- 작은 지도: 지도와 로드뷰 바꾸기 ----- */
+/* ----- 작은 지도: 지도와 로드뷰 전환 ----- */
 /* 숨긴 쪽은 크기를 유지한 채 투명하게만 합니다 */
 .mini-map-canvas.is-hidden { visibility: hidden; }
 
@@ -150,7 +144,7 @@
 }
 .mini-map-switch button.active { color: #fff; background: var(--primary); }
 
-/* 로드뷰가 없거나 불러오는 중일 때 가운데에 띄우는 안내 */
+/* 로드뷰가 없거나 로딩 중일 때 가운데에 띄우는 안내 */
 .mini-map-message {
   position: absolute;
   inset: 0;

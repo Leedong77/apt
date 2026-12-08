@@ -1,6 +1,4 @@
-// 좌표와 거리 계산 함수
-
-// 두 좌표 사이의 거리를 미터로 계산합니다 (지구가 둥근 것을 반영한 공식)
+// 두 좌표 사이의 거리(m). 하버사인 공식
 export function distanceMeters(lat1, lng1, lat2, lng2) {
   const R = 6371000;  // 지구 반지름(m)
   const toRad = (deg) => deg * Math.PI / 180;
@@ -14,7 +12,6 @@ export function distanceMeters(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-// 주어진 좌표에서 가장 가까운 단지와 그 거리(m)를 찾습니다
 export function findNearest(lat, lng, complexes) {
   let nearest = null;
   let minDistance = Infinity;

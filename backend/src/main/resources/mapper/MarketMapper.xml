@@ -4,27 +4,23 @@
 <mapper namespace="com.apttrade.backend.market.MarketMapper">
 
     <!--
-        시장 동향에 쓰는 SQL입니다. 전부 한 지역(sgg_cd)의 거래만 다룹니다.
-        지역과 년월로 거르면 수집용으로 만들어 둔 색인(sgg_cd, deal_ym)을 탈 수 있어서,
+        시장 동향 쿼리. 모두 한 지역(sgg_cd)의 거래만 다룹니다.
+        지역과 년월로 필터링하면 수집용으로 만든 인덱스(sgg_cd, deal_ym)를 타서,
         400만 건 전체가 아니라 그 지역·그 기간의 거래만 읽습니다.
 
-        CDATA: SQL 안의 < 기호를 XML 꼬리표로 착각하지 않게 감싸 둡니다.
+        CAST(FLOOR(exclu_area) AS SIGNED): 평형 그룹. 전용면적의 소수점 이하를 버립니다 (84.83 → 84)
+          프론트엔드의 평형 선택, 신고가 계산과 같은 기준입니다.
 
-        CAST(FLOOR(exclu_area) AS SIGNED): 평형 묶음. 전용면적의 소수점 아래를 버립니다 (84.83 → 84)
-          화면의 평형 선택, 신고가 계산과 같은 기준입니다.
-
-        [주의] SELECT에 같은 이름의 칸이 두 번 나오면 안 됩니다
-          MyBatis는 칸 이름으로 값을 꺼내기 때문에, 이름이 같으면 앞의 값만 두 번 꺼냅니다
-          그래서 매매일과 전세일처럼 원래 이름이 같은 칸은 AS로 이름을 다르게 붙입니다
+        [주의] SELECT에 같은 이름의 컬럼이 두 번 나오면 안 됩니다
+          MyBatis는 컬럼 이름으로 값을 꺼내기 때문에, 이름이 같으면 앞의 값만 두 번 들어갑니다
+          그래서 매매일과 전세일처럼 원래 이름이 같은 컬럼은 AS로 별칭을 붙입니다
     -->
 
-    <!-- 지역 이름 -->
     <select id="findRegionName" resultType="string">
         SELECT sgg_nm FROM region WHERE sgg_cd = #{sggCd}
     </select>
 
-    <!-- 달마다 매매 건수 (해제된 거래 제외) -->
-    <!-- SELECT에 적는 칸의 순서는 MonthCount에 적힌 칸의 순서와 같아야 합니다 -->
+    <!-- SELECT 컬럼 순서는 MonthCount의 컴포넌트 순서와 같아야 합니다 -->
     <select id="countSalesByMonth" resultType="com.apttrade.backend.market.MonthCount">
         <![CDATA[
         SELECT deal_ym, COUNT(*) AS cnt
@@ -37,7 +33,6 @@
         ]]>
     </select>
 
-    <!-- 신고가 건수 -->
     <select id="countNewHighs" resultType="long">
         <![CDATA[
         SELECT COUNT(*)
@@ -50,17 +45,17 @@
     </select>
 
     <!--
-        최근 신고가 거래와, 그 거래 직전까지의 같은 평형 최고가와 그 날짜
-        직전 최고가: 같은 단지·같은 평형에서 이 거래보다 먼저 있었던 거래 중 가장 비싼 값
-        직전 최고가 날짜: 그 값으로 거래된 가장 최근 날짜
+        최근 신고가 거래와, 그 거래 직전까지의 같은 평형 최고가·날짜
+        직전 최고가: 같은 단지·같은 평형에서 이 거래보다 앞선 거래 중 최고가
+        직전 최고가 날짜: 그 가격으로 거래된 가장 최근 날짜
 
-        직전 최고가를 못 찾은 줄은 뺍니다 (상승률을 보여줄 수 없어서)
-        안쪽에서 계산하고, 바깥에서 거르고 정렬합니다
+        직전 최고가가 없는 행은 제외합니다 (상승률을 보여줄 수 없어서)
+        서브쿼리에서 계산하고, 바깥 쿼리에서 필터링·정렬합니다
 
-        신고가 거래는 지역마다 몇십~몇백 건이라, 거래마다 한 번씩 찾아도 금방 끝납니다
-        (단지·날짜 색인 idx_sale_complex_date를 탑니다)
+        신고가 거래는 지역당 수십~수백 건이라, 거래마다 서브쿼리를 한 번씩 돌려도 빠릅니다
+        (인덱스 idx_sale_complex_date를 탑니다)
     -->
-    <!-- 바깥 SELECT에 적는 칸의 순서는 NewHighRow에 적힌 칸의 순서와 같아야 합니다 -->
+    <!-- 바깥 SELECT의 컬럼 순서는 NewHighRow의 컴포넌트 순서와 같아야 합니다 -->
     <select id="findRecentNewHighs" resultType="com.apttrade.backend.market.NewHighRow">
         <![CDATA[
         SELECT x.complex_id,
@@ -105,18 +100,18 @@
     </select>
 
     <!--
-        전세가율 높은 단지
-        1) 기간 안의 매매에서 단지·평형마다 가장 최근 한 건 (s)
-        2) 기간 안의 전세에서 단지·평형마다 가장 최근 한 건 (j)
-        3) 둘을 단지·평형으로 짝지어 전세 ÷ 매매 × 100
+        전세가율 상위 단지
+        1) 기간 내 매매에서 단지·평형별 최근 한 건 (s)
+        2) 기간 내 전세에서 단지·평형별 최근 한 건 (j)
+        3) 둘을 단지·평형으로 조인해서 전세 ÷ 매매 × 100
 
-        매매와 전세의 계약일이 3개월(90일) 넘게 떨어진 짝은 뺍니다
-        시점이 멀면 그사이 시세가 바뀌어 비율이 부풀려지거나 줄어듭니다
+        매매와 전세의 계약일 차이가 3개월(90일)을 넘는 쌍은 제외합니다
+        시점이 멀면 그사이 시세가 바뀌어 비율이 왜곡됩니다
 
-        전세가율이 120%를 넘는 짝도 뺍니다
-        층이나 동이 크게 다른 거래끼리 짝지어진 경우가 대부분이라, 목록 맨 위를 엉뚱한 단지가 차지하게 됩니다
+        전세가율이 120%를 넘는 쌍도 제외합니다
+        층이나 동이 크게 다른 거래끼리 짝지어진 경우가 대부분이라, 목록 상단을 엉뚱한 단지가 차지하게 됩니다
     -->
-    <!-- SELECT에 적는 칸의 순서는 JeonseRatioRow에 적힌 칸의 순서와 같아야 합니다 -->
+    <!-- SELECT 컬럼 순서는 JeonseRatioRow의 컴포넌트 순서와 같아야 합니다 -->
     <select id="findHighJeonseRatios" resultType="com.apttrade.backend.market.JeonseRatioRow">
         <![CDATA[
         WITH s AS (
