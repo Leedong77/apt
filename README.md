@@ -4,14 +4,23 @@
 
 서울·경기 아파트의 매매·전월세 실거래가를 지도와 단지별 그래프로 보는 서비스입니다.
 
-- 시연 사이트: https://apt-trade-7710c.web.app
-- 데이터: 국토교통부 실거래가 공개 API, 서울 25개 구 + 경기 47개 시·군·구 (지역 72곳)
-- 규모: 매매 약 400만 건 (2006년~), 전월세 약 130만 건 (2023년 11월~)
-- 기간·인원: 2026.10.07 ~ 2026.11.12, 1명 (기획·서버·화면·배포, Claude Code 활용)
+**[지도 열기](https://apt-trade-7710c.web.app/) · [종로청계힐스테이트 거래 추이](https://apt-trade-7710c.web.app/complex/1) · [시장 동향](https://apt-trade-7710c.web.app/market)**
 
-> 시연 사이트는 서버 없이 미리 뽑아 둔 데이터 파일로 동작합니다.
-> 그래서 시연 사이트의 로그인·관심 단지는 브라우저에만 저장되고 비밀번호를 확인하지 않습니다.
-> 실제 회원가입·로그인(Spring Security)과 DB 저장은 이 저장소의 서버 코드에 있습니다.
+단지 상세에서 전용면적을 바꿔 매매가와 전세가의 움직임을 비교해 보세요. 지도에서는 같은 지역을 매매·전세·월세로 바꿔 볼 수 있습니다.
+
+| 2026년 12월 20일 시연 데이터 | 범위 |
+|---|---|
+| 국토교통부 실거래가 공개 API | 서울 25개 구와 경기 47개 시·군·구 |
+| 단지 | 전체 18,973곳 중 좌표가 있는 18,707곳을 지도에 표시 |
+| 수집 기간 | 매매 2006년부터, 전월세 2023년 11월부터 |
+| 최신 계약일 | 매매 12월 19일, 전월세 12월 18일 |
+| 거래 내역 | 단지별 상세는 수집한 전체 내역, [목록](https://apt-trade-7710c.web.app/list)은 매매·전월세 각각 최근 2,000건 |
+
+Firebase 시연 사이트는 미리 생성한 JSON을 읽습니다. **체험 로그인**은 별명만 사용하며, 같은 브라우저에서 같은 별명을 쓰면 관심 단지를 공유합니다. 서버 모드에서는 Spring Security 세션으로 인증하고 회원별 관심 단지를 MySQL에 저장합니다.
+
+개인 프로젝트 · 2026.10.07 ~ 2026.11.12 최초 개발 · 2026.12 데이터 및 좌표 보완
+
+기획·서버·화면·배포 1인 개발, Claude Code와 Codex 활용
 
 ![지도 화면](docs/images/map.jpg)
 ![단지 상세 - 매매·전세 추이](docs/images/detail.jpg)
@@ -35,7 +44,7 @@
 | 화면 | React 19, Vite, React Router | 지도·검색·그래프가 한 화면에서 함께 바뀌는 구조라 컴포넌트 단위로 상태를 나누기 좋음 |
 | 지도 | 카카오맵 JavaScript SDK | 국내 주소·로드뷰·지하철역 검색을 함께 쓸 수 있음 |
 | 그래프 | recharts | React 컴포넌트로 바로 쓰는 그래프 도구 |
-| 서버 | Spring Boot 4 (Java 21) | 국내 백엔드에서 가장 많이 쓰는 조합. Controller → Service → Mapper로 역할을 나누기 쉬움 |
+| 서버 | Spring Boot 4 (Java 21) | 수집 작업과 조회 API를 분리하고 저장 단계에 트랜잭션을 적용 |
 | DB 연결 | MyBatis | 400만 건 테이블에서 인덱스를 타도록 SQL을 직접 다듬어야 해서, SQL을 그대로 적는 방식을 골랐음 |
 | DB | MySQL 8.4 | 윈도 함수(ROW_NUMBER, MAX OVER)로 신고가·최근 거래를 SQL 한 번에 계산 |
 | 로그인 | Spring Security, BCrypt | 세션 방식. 화면과 서버가 같은 주소라 쿠키가 자연스럽고, 로그아웃하면 서버에서 바로 끊을 수 있음 |
@@ -177,11 +186,19 @@ erDiagram
 
 ### 7. 외부 API를 믿지 않기
 - 국토교통부 응답에 금액·면적·날짜가 빈 칸이거나 말이 안 되는 값(2월 30일)이 섞여 있어도, 그 거래만 건너뛰고 나머지는 저장합니다. 한 건 때문에 한 구의 한 달 치가 통째로 빠지지 않게 했습니다.
-- 연속 5번 실패하면(하루 요청 한도 초과 등) 수집 작업이 스스로 멈추고, 다시 시작하면 받은 달은 건너뛰고 남은 것만 받습니다 (`collect_log`).
+- 연속 5번 실패하면(하루 요청 한도 초과 등) 수집 작업이 스스로 멈추고, 다시 시작하면 받은 달은 건너뛰고 남은 것만 받습니다 (`collect_log`).
 - API 조회는 트랜잭션 밖에서 끝낸 뒤, 저장만 한 트랜잭션으로 합니다(500건씩 묶어 INSERT). 조회가 실패하면 기존 데이터는 그대로 남고, 응답을 기다리는 동안 DB 커넥션을 잡고 있지 않습니다.
 - XML을 읽을 때 외부 파일을 끌어오는 내용(XXE)을 막는 설정을 켰습니다.
 
+### 8. 주소가 바뀌거나 지번이 없는 단지
+
+지번만으로 찾지 못한 370건 중 36건은 동일 국토부 단지번호와 주소 정보를 대조해 보완했습니다. 카카오 도로명주소·건물명과 아파트 검색 결과를 교차 확인해 68건을 추가했습니다. 남은 266건은 위치를 확정하지 못해 지도 표시에서 제외했습니다.
+
+[좌표 검색 코드](backend/src/main/java/com/apttrade/backend/geocode/KakaoGeocoder.java)는 지번, 건물번호가 있는 도로명주소, 단지명 순으로 검색합니다. 단지명이 같은 다른 동의 아파트나 단지 번호가 다른 건물은 자동 연결하지 않습니다. 수집 후 빈 좌표만 다시 조회합니다.
+
 ## 실행
+
+JDK 21, MySQL 8.4, Node.js 22 기준입니다. 아래 명령은 Bash 기준이며 Windows PowerShell에서는 `./gradlew` 대신 `.\gradlew.bat`를 사용합니다.
 
 ### 서버 (`backend/`)
 1. MySQL 8.4에서 `schema.sql`을 실행해 DB와 테이블을 만듭니다.
@@ -189,9 +206,11 @@ erDiagram
    ```properties
    spring.datasource.username=...
    spring.datasource.password=...
-   molit.service-key=...      # 수집할 때만 필요
-   kakao.rest-key=...         # 좌표를 구할 때만 필요
-   apttrade.admin.enabled=true  # 수집·좌표 주소를 열 때만
+   # 아래 설정은 로컬에서 거래 수집과 좌표 조회를 실행하는 경우에만 추가합니다.
+   server.address=127.0.0.1
+   molit.service-key=...
+   kakao.rest-key=...
+   apttrade.admin.enabled=true
    ```
 3. `backend/` 폴더에서 실행합니다.
    ```bash
@@ -206,17 +225,24 @@ erDiagram
    ```
 
 ### 화면 (`frontend/`)
-`frontend/.env.local`에 카카오맵 JavaScript 키를 적고 실행합니다.
+`frontend/.env.local`에 `VITE_KAKAO_MAP_KEY=발급받은_JavaScript_키`를 설정하고 카카오 앱의 허용 도메인에 `http://localhost:5173`을 등록합니다.
 ```bash
-npm install
+npm ci
 npm run dev            # http://localhost:5173, /api 요청은 8080 서버로 넘어갑니다
-npx vite --mode demo   # 서버 없이 시연용 파일로 실행
+```
+
+시연용 데이터는 저장소에 포함하지 않습니다. 거래가 있는 로컬 서버를 실행한 뒤 `frontend/`에서 아래 순서로 생성합니다. 첫 명령은 기존 `public/demo`를 교체합니다.
+
+```bash
+node scripts/export-demo.mjs
+npm run build -- --mode demo
+npm run preview -- --port 5173
 ```
 
 ### 테스트
 ```bash
-cd backend && ./gradlew test        # DB 설치와 비밀 파일 없이 돕니다. SQL 테스트는 Docker가 있으면 MySQL 컨테이너에서 돌고, 없으면 건너뜁니다
-cd frontend && npm test && npm run lint
+(cd backend && ./gradlew test)        # 로컬 DB와 비밀 파일 없이 실행합니다. SQL 테스트는 Docker가 있으면 MySQL 컨테이너에서 돌고, 없으면 건너뜁니다
+(cd frontend && npm test && npm run lint)
 ```
 GitHub에 올릴 때마다 GitHub Actions가 위 테스트를 자동으로 돌립니다.
 

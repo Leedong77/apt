@@ -1,3 +1,4 @@
+import { IS_DEMO } from "../api/tradeApi";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -36,8 +37,8 @@ function Header({ badge = "", badgeTitle = "" }) {
           </>
         ) : (
           <>
-            <NavLink to="/login">로그인</NavLink>
-            <NavLink to="/signup">회원가입</NavLink>
+            <NavLink to="/login">{IS_DEMO ? "체험 로그인" : "로그인"}</NavLink>
+            {!IS_DEMO && <NavLink to="/signup">회원가입</NavLink>}
           </>
         )}
       </div>

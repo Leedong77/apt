@@ -8,3 +8,7 @@ frontend/.firebase/
 .claude/
 CLAUDE.local.md
 CLAUDE.md
+
+# 로컬 좌표 검토 자료와 수집용 쿠키
+geocode-review-*.csv
+cookie.txt

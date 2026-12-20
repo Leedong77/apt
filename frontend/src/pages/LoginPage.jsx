@@ -5,7 +5,7 @@ import { IS_DEMO } from "../api/tradeApi";
 import "./Auth.css";
 
 function LoginPage() {
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(IS_DEMO ? "방문자" : "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -20,8 +20,8 @@ function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault();
 
-    if (username.trim() === "" || password === "") {
-      setError("아이디와 비밀번호를 입력해 주세요.");
+    if (username.trim() === "" || (!IS_DEMO && password === "")) {
+      setError(IS_DEMO ? "별명을 입력해 주세요." : "아이디와 비밀번호를 입력해 주세요.");
       return;
     }
 
@@ -42,46 +42,50 @@ function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>로그인</h1>
+        <h1>{IS_DEMO ? "체험 로그인" : "로그인"}</h1>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {notice && <p className="success">{notice}</p>}
 
           <label>
-            아이디
-            <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} />
+            {IS_DEMO ? "별명" : "아이디"}
+            <input type="text" autoComplete={IS_DEMO ? "off" : "username"} maxLength={IS_DEMO ? 20 : undefined} value={username} onChange={(e) => setUsername(e.target.value)} />
           </label>
 
-          <label>
-            비밀번호
-            <span className="password-field">
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
-                {showPassword ? "숨기기" : "보기"}
-              </button>
-            </span>
-          </label>
+          {!IS_DEMO && (
+            <label>
+              비밀번호
+              <span className="password-field">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? "숨기기" : "보기"}
+                </button>
+              </span>
+            </label>
+          )}
 
           {/* 시연용은 실제 인증을 하지 않으므로 오해하지 않도록 안내합니다 */}
           {IS_DEMO && (
             <p className="auth-rules">
-              시연용 화면이라 비밀번호를 확인하지 않고, 관심 단지는 이 브라우저에만 저장됩니다.
+              가입 없이 바로 체험할 수 있습니다. 관심 단지는 이 브라우저에만 저장되며 같은 별명을 쓰면 목록을 공유합니다.
             </p>
           )}
 
           {error && <p className="error">{error}</p>}
 
           <button type="submit" className="auth-submit" disabled={sending}>
-            {sending ? "확인 중입니다" : "로그인"}
+            {sending ? "확인 중입니다" : IS_DEMO ? "체험 시작" : "로그인"}
           </button>
 
-          <p className="auth-switch">
-            아직 회원이 아니신가요? <Link to="/signup">회원가입</Link>
-          </p>
+          {!IS_DEMO && (
+            <p className="auth-switch">
+              아직 회원이 아니신가요? <Link to="/signup">회원가입</Link>
+            </p>
+          )}
         </form>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
-import { fetchDataInfo } from "./api/tradeApi";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { fetchDataInfo, IS_DEMO } from "./api/tradeApi";
 import { useAsync } from "./hooks/useAsync";
 import Header from "./components/Header";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -50,7 +50,7 @@ function App() {
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/calc" element={<CalcPage />} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/signup" element={IS_DEMO ? <Navigate to="/login" replace /> : <SignupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
