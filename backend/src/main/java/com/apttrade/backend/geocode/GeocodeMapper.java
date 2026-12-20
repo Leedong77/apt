@@ -11,7 +11,7 @@ public interface GeocodeMapper {
 
     List<GeocodeTarget> findWithoutCoord();
 
-    void updateCoord(@Param("id") long id,
+    int updateCoord(@Param("id") long id,
                      @Param("lat") BigDecimal lat,
                      @Param("lng") BigDecimal lng);
 }

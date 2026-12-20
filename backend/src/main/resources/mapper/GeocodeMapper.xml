@@ -11,10 +11,11 @@
                r.sgg_nm,
                c.umd_nm,
                c.jibun,
-               c.apt_nm
+               c.apt_nm,
+               c.road_nm
         FROM apt_complex c
                  JOIN region r ON r.sgg_cd = c.sgg_cd
-        WHERE c.lat IS NULL
+        WHERE c.lat IS NULL AND c.lng IS NULL
         ORDER BY c.id
     </select>
 
@@ -22,7 +23,7 @@
         UPDATE apt_complex
         SET lat = #{lat},
             lng = #{lng}
-        WHERE id = #{id}
+        WHERE id = #{id} AND lat IS NULL AND lng IS NULL
     </update>
 
 </mapper>

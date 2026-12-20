@@ -1,64 +1,145 @@
 package com.apttrade.backend.geocode;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class KakaoGeocoder {
+    private static final Pattern LOT = Pattern.compile("산?\\d+(-\\d+)?");
+    private static final Pattern FULL_ROAD = Pattern.compile(".+ \\d+(-\\d+)?");
+    private final RestClient client;
+    private final boolean configured;
 
-    private static final String ADDRESS_URL = "https://dapi.kakao.com/v2/local/search/address.json?query={query}";
-
-    private final RestClient restClient = RestClient.create();
-
-    private final String restKey;
-
-    // 키가 없어도 서버는 기동됩니다. 좌표 변환을 호출할 때 키가 없으면 예외로 알립니다
     public KakaoGeocoder(@Value("${kakao.rest-key:}") String restKey) {
-        this.restKey = restKey;
+        configured = !restKey.isBlank();
+        client = RestClient.builder().baseUrl("https://dapi.kakao.com/v2/local/search/")
+                .defaultHeader("Authorization", "KakaoAK " + restKey).build();
     }
 
-    // 못 찾으면 null
-    public Coord find(String address) {
-        if (restKey.isBlank()) {
-            throw new IllegalStateException(
-                    "카카오 REST API 키(kakao.rest-key)가 없습니다. backend/application-secret.properties를 확인하세요.");
+    private Search search(String type, String query) {
+        var docs = new ArrayList<Document>();
+        for (int page = 1; page <= 3; page++) {
+            var response = client.get().uri(type + ".json?query={query}&page={page}&size=15", query, page)
+                    .retrieve().body(Response.class);
+            if (response == null || response.documents() == null || response.meta() == null) {
+                throw new IllegalStateException("카카오 검색 응답 누락");
+            }
+            docs.addAll(response.documents());
+            if (response.meta().is_end()) {
+                // 검색 결과가 잘린 경우에는 유일성을 확인할 수 없습니다.
+                return new Search(docs, response.meta().total_count() == docs.size());
+            }
+        }
+        return new Search(docs, false);
+    }
+
+    public Coord find(GeocodeTarget target) {
+        if (!configured) throw new IllegalStateException("카카오 REST API 키(kakao.rest-key)가 없습니다.");
+        var match = new Match(target);
+        if (LOT.matcher(clean(target.jibun())).matches()) {
+            String lot = match.neighborhood + clean(target.jibun());
+            var docs = search("address", lot).completeDocs();
+            if (docs.size() == 1 && lot.equals(docs.getFirst().address_name())) {
+                return docs.getFirst().coord();
+            }
+        }
+        if (FULL_ROAD.matcher(match.road).matches()) {
+            var docs = search("address", match.area + match.road).completeDocs();
+            if (!docs.isEmpty()) {
+                if (docs.size() != 1) return null;
+                var doc = docs.getFirst();
+                if (doc.road_address() == null || !match.sameRoad(doc.road_address().address_name())) return null;
+                // 명시된 건물명이 다르면 다른 단지일 수 있어 키워드로 덮어쓰지 않습니다.
+                if (!clean(doc.road_address().building_name()).isEmpty()) {
+                    return match.building(doc);
+                }
+            }
+        }
+        if (match.name.length() < 4 || match.road.isEmpty()) return null;
+        var results = search("keyword", match.neighborhood + target.aptNm());
+        Document candidate = match.uniquePlace(results.docs());
+        if (candidate == null) return null;
+        if (results.complete()) return candidate.coord();
+
+        // 키워드 검색 한도를 넘으면 건물번호까지 다시 검색하여 건물명을 교차 확인합니다.
+        String address = candidate.road_address_name();
+        var verified = search("address", address).completeDocs();
+        if (verified.size() != 1) return null;
+        var road = verified.getFirst().road_address();
+        if (road == null || !address.equals(road.address_name())
+                || !match.name.equals(normalize(road.building_name()))) return null;
+        return candidate.coord();
+    }
+
+    static class Match {
+        final String area, neighborhood, road, name, town;
+
+        Match(GeocodeTarget t) {
+            area = t.sidoNm() + " " + t.sggNm() + " ";
+            neighborhood = area + t.umdNm() + " ";
+            road = clean(t.roadNm());
+            name = normalize(t.aptNm());
+            String first = t.umdNm().split(" ")[0];
+            town = first.endsWith("읍") || first.endsWith("면") ? first + " " : "";
         }
 
-        AddressResponse response;
-        try {
-            response = restClient.get()
-                    .uri(ADDRESS_URL, address)
-                    .header("Authorization", "KakaoAK " + restKey)
-                    .retrieve()
-                    .body(AddressResponse.class);
-        } catch (RestClientResponseException e) {
-            // 키가 틀렸거나 권한이 없는 경우입니다. 카카오의 오류 응답을 메시지에 그대로 담습니다
-            throw new IllegalStateException(
-                    "카카오 API가 오류를 돌려줬습니다. (" + e.getStatusCode() + ") " + e.getResponseBodyAsString(), e);
+        boolean sameRoad(String address) {
+            return (area + road).equals(address) || (area + town + road).equals(address);
         }
 
-        if (response == null || response.documents() == null || response.documents().isEmpty()) {
-            return null;
+        Coord building(Document doc) {
+            Road r = doc.road_address();
+            return r != null && sameRoad(r.address_name()) && !name.isEmpty()
+                    && name.equals(normalize(r.building_name())) ? doc.coord() : null;
         }
 
-        // 결과가 여러 개면 첫 번째를 씁니다. 카카오는 x에 경도, y에 위도를 담아 줍니다
-        Document first = response.documents().get(0);
-        return new Coord(new BigDecimal(first.y()), new BigDecimal(first.x()));
+        Document uniquePlace(List<Document> docs) {
+            var matches = docs.stream()
+                    .filter(d -> clean(d.category_name()).endsWith("> 아파트"))
+                    .filter(d -> name.length() >= 4 && name.equals(normalize(d.place_name())))
+                    .filter(d -> clean(d.address_name()).startsWith(neighborhood))
+                    .filter(d -> {
+                        String address = clean(d.road_address_name());
+                        if (FULL_ROAD.matcher(road).matches()) return sameRoad(address);
+                        return !road.isEmpty() && FULL_ROAD.matcher(address).matches()
+                                && sameRoad(address.substring(0, address.lastIndexOf(' ')));
+                    }).toList();
+            return matches.size() == 1 ? matches.getFirst() : null;
+        }
     }
 
-    public record Coord(BigDecimal lat, BigDecimal lng) {
+    private static String clean(String s) {
+        return s == null ? "" : s.strip().replaceAll("\\s+", " ");
     }
 
-    // 카카오 응답 중 필요한 필드만 선언했습니다
-    public record AddressResponse(List<Document> documents) {
+    private static String normalize(String s) {
+        return clean(s).toLowerCase(Locale.ROOT).replaceAll("[ -]", "").replaceFirst("아파트$", "");
     }
 
-    // x는 경도, y는 위도
-    public record Document(String x, String y) {
+    public record Coord(BigDecimal lat, BigDecimal lng) {}
+    private record Search(List<Document> docs, boolean complete) {
+        List<Document> completeDocs() {
+            return complete ? docs : List.of();
+        }
+    }
+    record Meta(boolean is_end, int total_count) {}
+    record Response(List<Document> documents, Meta meta) {}
+    record Road(String address_name, String building_name) {}
+    record Document(String x, String y, String address_name, Road road_address,
+                    String place_name, String category_name, String road_address_name) {
+        Coord coord() {
+            var lat = new BigDecimal(y);
+            var lng = new BigDecimal(x);
+            if (lat.doubleValue() < 36 || lat.doubleValue() > 39
+                    || lng.doubleValue() < 124 || lng.doubleValue() > 129) return null;
+            return new Coord(lat, lng);
+        }
     }
 }

@@ -36,23 +36,13 @@ public class GeocodeService {
         List<String> failed = new ArrayList<>();
 
         for (GeocodeTarget target : targets) {
-            // 지번이 없으면 "숭인동"까지만 조회하게 되어 동 중심 좌표가 나옵니다
-            // 틀린 위치에 단지를 표시하느니 좌표 없이 두는 편이 낫습니다
-            if (target.jibun() == null || target.jibun().isBlank()) {
-                failed.add(target.aptNm() + " (지번 없음)");
-                continue;
-            }
-
-            // 예: "서울 종로구 숭인동 766"
-            String address = target.sidoNm() + " " + target.sggNm() + " " + target.umdNm() + " " + target.jibun();
-
             KakaoGeocoder.Coord coord;
             try {
-                coord = kakaoGeocoder.find(address);
+                coord = kakaoGeocoder.find(target);
                 consecutiveErrors = 0;
             } catch (Exception e) {
                 // 네트워크 오류나 카카오 오류: 이 단지는 건너뛰고 다음 단지로 넘어갑니다
-                log.warn("좌표 요청 실패 complexId={} address={}", target.id(), address, e);
+                log.warn("좌표 요청 실패 complexId={}", target.id(), e);
                 failed.add(target.aptNm() + " (요청 실패: " + e.getMessage() + ")");
                 consecutiveErrors++;
 
@@ -65,10 +55,9 @@ public class GeocodeService {
             }
 
             if (coord == null) {
-                failed.add(target.aptNm() + " (" + address + ")");
+                failed.add(target.aptNm() + " (일치하는 주소 또는 단지 확인 불가)");
             } else {
-                geocodeMapper.updateCoord(target.id(), coord.lat(), coord.lng());
-                updated++;
+                updated += geocodeMapper.updateCoord(target.id(), coord.lat(), coord.lng());
             }
 
             pause();

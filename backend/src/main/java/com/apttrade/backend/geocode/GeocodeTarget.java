@@ -8,6 +8,7 @@ public record GeocodeTarget(
         String sggNm,   // 시군구 이름 (예: 종로구)
         String umdNm,   // 법정동 이름 (예: 숭인동)
         String jibun,   // 지번 (예: 766)
-        String aptNm    // 단지명
+        String aptNm,   // 단지명
+        String roadNm   // 도로명 또는 도로명주소
 ) {
 }
