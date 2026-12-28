@@ -13,7 +13,7 @@ public record LoginMember(
         String passwordHash   // 비밀번호 해시. 로그인 검증에만 씁니다
 ) implements UserDetails {
 
-    // 회원별 권한을 나누지 않아서 빈 목록입니다 (관리자 기능이 생기면 ROLE_ADMIN 등을 넣습니다)
+    // 수집 권한은 SecurityConfig에서 회원 번호로 확인합니다.
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();

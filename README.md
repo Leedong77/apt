@@ -6,7 +6,19 @@
 
 **[지도 열기](https://apt-trade-7710c.web.app/) · [종로청계힐스테이트 거래 추이](https://apt-trade-7710c.web.app/complex/1) · [시장 동향](https://apt-trade-7710c.web.app/market)**
 
-단지 상세에서 전용면적을 바꿔 매매가와 전세가의 움직임을 비교해 보세요. 지도에서는 같은 지역을 매매·전세·월세로 바꿔 볼 수 있습니다.
+개인 프로젝트 · 기획·서버·화면·배포 1인 개발 · Claude Code와 Codex 활용<br>
+2026.10.07 ~ 2026.11.12 최초 개발 · 2026.12 데이터 및 좌표 보완
+
+## 매매 449만 건에서 조회 시간을 줄인 방법
+
+| 조회 조건 | 비교 방식 | 적용한 방식 | SQL 실행 시간 중앙값 |
+|---|---|---|---:|
+| 지도 300개 단지의 평형별 최근 매매 | 요청마다 순위 계산 | 수집 시 최신 거래 ID 저장 | **81.5 → 4.06 ms** |
+| 매매 최신순 500페이지, 20건 | 조인 후 페이징 | ID 20개를 먼저 선택해 조인 | **34.6 → 2.54 ms** |
+
+로컬 MySQL 8.4.11에서 두 방식의 결과가 일치하는지 확인한 뒤 각 쿼리를 예열하고 7회 측정했습니다. [비교 SQL과 실행 계획, 회차별 측정값](docs/query-performance.md)
+
+## 시연 데이터
 
 | 2026년 12월 20일 시연 데이터 | 범위 |
 |---|---|
@@ -17,10 +29,6 @@
 | 거래 내역 | 단지별 상세는 수집한 전체 내역, [목록](https://apt-trade-7710c.web.app/list)은 매매·전월세 각각 최근 2,000건 |
 
 Firebase 시연 사이트는 미리 생성한 JSON을 읽습니다. **체험 로그인**은 별명만 사용하며, 같은 브라우저에서 같은 별명을 쓰면 관심 단지를 공유합니다. 서버 모드에서는 Spring Security 세션으로 인증하고 회원별 관심 단지를 MySQL에 저장합니다.
-
-개인 프로젝트 · 2026.10.07 ~ 2026.11.12 최초 개발 · 2026.12 데이터 및 좌표 보완
-
-기획·서버·화면·배포 1인 개발, Claude Code와 Codex 활용
 
 ![지도 화면](docs/images/map.jpg)
 ![단지 상세 - 매매·전세 추이](docs/images/detail.jpg)
@@ -77,7 +85,7 @@ flowchart LR
 
 - 화면은 항상 `tradeApi.js`만 부릅니다. 이 파일이 실행 방식에 따라 서버를 호출하는 모듈과 파일을 읽는 모듈 중 하나로 연결합니다. 두 모듈은 같은 이름, 같은 모양으로 응답하기 때문에 화면 코드는 차이를 모릅니다.
 - 서버는 기능별 패키지(`collect`, `complex`, `trade`, `market`, `geocode`, `member`, `favorite`)마다 Controller → Service → Mapper로 나눴습니다.
-- 수집·좌표 기능은 관리용이라 설정(`apttrade.admin.enabled=true`)이 있을 때만 만들어집니다. 설정을 켜지 않으면 이 주소는 아예 만들어지지 않습니다. 켰을 때도 DB를 바꾸는 주소는 POST라서 CSRF 확인을 거칩니다.
+- 수집·좌표 API는 기본적으로 등록되지 않습니다. 활성화하면 지정한 회원만 진행 상황 조회와 작업 실행이 가능하고, POST 요청에는 CSRF 토큰도 필요합니다.
 
 ### DB 테이블
 
@@ -160,9 +168,7 @@ erDiagram
 수집할 때 미리 계산해서 `apt_latest_sale`, `apt_latest_rent` 테이블에 "어느 거래가 최근인지" 번호만 적어 두고, 지도는 그 번호로 바로 꺼내도록 바꿨습니다. 거래 내용은 거래 테이블에만 있어서 같은 정보를 두 번 들고 있지 않습니다. 구 하나를 받을 때마다 그 구의 행만 지우고 다시 계산하며, 지우기와 넣기를 한 트랜잭션으로 묶어서 이 테이블을 다시 계산하는 동안에는 지도에 예전 값이 보입니다. 최근 달 거래를 다시 받으면 거래 번호가 새로 매겨져서 이 테이블이 지워진 번호를 가리키게 되는데, 이때는 그 달에 거래가 있던 단지의 최근 거래를 같은 트랜잭션에서 다시 계산합니다. 그래서 재수집 중에도 가격이 지도에서 빠지지 않습니다.
 
 ### 2. 목록 화면의 정렬: 번호만 먼저 고르기
-검색어 없이 전체 거래를 최신순으로 20건 보여줄 때, 거래·단지·지역 테이블을 먼저 조인한 뒤 정렬하면 400만 행을 조인해야 합니다.
-
-인덱스만으로 이번 페이지 20건의 번호를 먼저 집고, 그 20건에만 단지명과 지역명을 붙이도록 SQL을 나눴습니다. 금액 낮은순은 번호도 오름차순으로 맞춰 인덱스를 한 방향으로 읽게 했습니다. 뒤쪽 페이지일수록 건너뛸 행이 늘어나서 500페이지까지로 제한했습니다.
+검색어 없이 최신순으로 500페이지를 조회할 때 MySQL은 조인 결과 10,000행에서 앞의 9,980행을 건너뛰었습니다. 인덱스에서 거래 ID 20개를 먼저 고르면 단지명과 지역명을 붙이는 조인은 20행에만 필요합니다. 여전히 뒤쪽 페이지일수록 건너뛸 항목이 늘어나므로 500페이지까지로 제한했습니다.
 
 ### 3. 신고가 계산: 윈도 함수
 "같은 단지·같은 평형에서 앞선 거래들의 최고가보다 비싸게 팔린 거래"를 신고가로 봅니다. 거래마다 앞선 거래를 다시 찾는 대신 `MAX(...) OVER (PARTITION BY 단지, 평형 ORDER BY 계약일 ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)`으로 한 번에 계산합니다. 해제된 거래는 비교에서 뺍니다.
@@ -210,19 +216,34 @@ JDK 21, MySQL 8.4, Node.js 22 기준입니다. 아래 명령은 Bash 기준이�
    server.address=127.0.0.1
    molit.service-key=...
    kakao.rest-key=...
+   ```
+3. `backend/`에서 `./gradlew bootRun`으로 서버를 시작합니다. 새 DB에는 지역 정보만 있으므로 지도와 거래 목록을 채우려면 아래 수집 절차가 필요합니다.
+
+### 로컬에서 데이터 수집하기
+
+1. 아래 안내대로 프런트엔드를 실행하고 로컬 화면에서 회원가입합니다. MySQL에서 `SELECT id, username FROM member WHERE username = '본인아이디';`로 본인 계정의 번호를 확인합니다.
+2. `backend/application-secret.properties`에 다음 설정을 추가하고 서버를 재시작합니다. 회원 번호가 없거나 0이면 누구도 수집할 수 없습니다. DB를 다시 만들 때는 기존 관리자 설정을 제거하고 회원 번호를 다시 확인하세요.
+
+   ```properties
    apttrade.admin.enabled=true
+   apttrade.admin.member-id=본인_회원번호
    ```
-3. `backend/` 폴더에서 실행합니다.
-   ```bash
-   ./gradlew bootRun
+
+3. 로컬 화면에서 해당 계정으로 로그인한 다음 같은 탭의 개발자 도구 콘솔에서 실행합니다. 처음에는 시작 월을 이번 달로 지정해 전체 기간 수집을 피합니다. 지역은 서울·경기 전체이며 외부 API 호출량이 발생합니다.
+
+   ```js
+   const token = document.cookie.split('; ').find(v => v.startsWith('XSRF-TOKEN=')).split('=')[1]
+   const now = new Date()
+   const month = String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0')
+   const response = await fetch(`/api/collect/job/start?saleFrom=${month}&rentFrom=${month}`, {
+     method: 'POST', headers: { 'X-XSRF-TOKEN': decodeURIComponent(token) }
+   })
+   console.log(response.status, await response.text())
+   // 진행 상황 확인
+   console.log(await fetch('/api/collect/job').then(r => r.json()))
    ```
-4. (선택) 데이터를 수집합니다. DB를 바꾸는 수집 주소는 POST이고 CSRF 확인값이 있어야 실행됩니다.
-   ```bash
-   curl -s -c cookie.txt http://localhost:8080/api/auth/me > /dev/null   # XSRF-TOKEN 쿠키 받기
-   TOKEN=$(awk '/XSRF-TOKEN/ {print $7}' cookie.txt)
-   curl -X POST -b cookie.txt -H "X-XSRF-TOKEN: $TOKEN" "http://localhost:8080/api/collect/job/start"
-   curl http://localhost:8080/api/collect/job                            # 진행 상황
-   ```
+
+4. 전체 기간을 수집하려면 시작 주소에서 물음표 이후를 제거합니다(매매 2006년 1월, 전월세 2023년 11월부터). 수집 완료 후 관리 설정 두 줄을 제거하고 서버를 재시작합니다.
 
 ### 화면 (`frontend/`)
 `frontend/.env.local`에 `VITE_KAKAO_MAP_KEY=발급받은_JavaScript_키`를 설정하고 카카오 앱의 허용 도메인에 `http://localhost:5173`을 등록합니다.

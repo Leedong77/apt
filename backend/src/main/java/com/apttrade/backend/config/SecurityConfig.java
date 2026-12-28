@@ -1,11 +1,13 @@
 package com.apttrade.backend.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -16,12 +18,13 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
+import com.apttrade.backend.member.LoginMember;
 import com.apttrade.backend.member.MemberService;
 
 // 인증·보안 설정
 //
 // [인가]
-//   찜(/api/favorites)은 로그인 사용자만, 나머지(지도, 목록, 시장 동향 등)는 누구나 조회할 수 있습니다
+//   수집은 지정한 회원만, 찜은 로그인한 회원만, 지도와 목록은 누구나 조회할 수 있습니다
 //   비로그인 상태로 찜 API를 호출하면 로그인 페이지로 리다이렉트하지 않고 401만 응답합니다. 화면 이동은 React가 합니다
 //
 // [CSRF 방어]
@@ -34,11 +37,21 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   SecurityContextRepository securityContextRepository) throws Exception {
+                                                   SecurityContextRepository securityContextRepository,
+                                                   @Value("${apttrade.admin.enabled:false}") boolean enabled,
+                                                   @Value("${apttrade.admin.member-id:0}") long adminId) throws Exception {
         http
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/favorites/**", "/api/favorites").authenticated()
-                        .anyRequest().permitAll())
+                .authorizeHttpRequests(auth -> {
+                    // 비활성 상태에서는 컨트롤러가 등록되지 않아 기존처럼 404를 반환합니다.
+                    if (enabled) {
+                        auth.requestMatchers("/api/collect/**").access((authentication, context) ->
+                                new AuthorizationDecision(adminId > 0
+                                        && authentication.get().getPrincipal() instanceof LoginMember member
+                                        && member.id() == adminId));
+                    }
+                    auth.requestMatchers("/api/favorites/**", "/api/favorites").authenticated()
+                            .anyRequest().permitAll();
+                })
                 .csrf(csrf -> csrf.spa())
                 // 인증 정보는 세션에 저장합니다. AuthController가 로그인할 때 같은 저장소를 씁니다
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
